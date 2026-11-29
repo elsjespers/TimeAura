@@ -56,19 +56,32 @@ De twee gsm's praten met elkaar via een gratis Firebase Realtime Database van Go
 4. Klik op het tandwiel → **Project settings** → onderaan het icoon **&lt;/&gt;** (Web app) →
    geef een naam en klik **Register app**.
 5. Kopieer het blok `const firebaseConfig = { … }` (de regel met `databaseURL` moet erin staan).
-6. Open de app, kies **Online samen spelen**, plak het blok en maak jullie duo aan.
+6. Open de app (https://elsjespers.github.io/TimeAura/rummikub/), kies **Online samen spelen**, plak het blok en maak jullie duo aan.
 7. Ga naar **Instellingen → Link delen** en stuur de link naar je partner. Die opent hem en
    kiest wie hij of zij is. Klaar!
 
 **Tip:** wil je het plakken overslaan, vul dan de configuratie in bovenaan `index.html`
 (`window.RUMMI_FIREBASE = { … }`). Dan volstaat de duo-code.
 
-## Online zetten
+## Online zetten via GitHub (GitHub Pages)
 
-Upload de hele map `rummikub/` naar je website (bv. Netlify, net als TimeAura), dan staat de app
-op `https://jouw-site/rummikub/`. De app heeft een eigen service worker die alleen deze map
-beheert, dus TimeAura en FinAura merken er niets van. Zet hem daarna op je beginscherm
-(iPhone: Deel → Zet op beginscherm; Android: ⋮ → App installeren).
+De app staat in de map `rummikub/` van de repository `elsjespers/TimeAura`. GitHub Pages zet die
+gratis online op **https://elsjespers.github.io/TimeAura/rummikub/**.
+
+1. **Nieuwe versie op de hoofdtak zetten.** Open github.com/elsjespers/TimeAura. Zie je een gele
+   balk met *"claude/rummikub-… had recent pushes"*, klik dan op **Compare & pull request**
+   (zie je die balk niet: tabblad **Pull requests → New pull request**, kies bij *compare* de tak
+   `claude/rummikub-multiplayer-app-f9n37w`). Klik **Create pull request**, daarna
+   **Merge pull request** en **Confirm merge**.
+2. **Pages controleren.** Ga naar **Settings → Pages**. Bij *Build and deployment* moet staan:
+   *Source: Deploy from a branch*, *Branch: main* en map */ (root)*. Staat dat er al, dan hoef je
+   niets te doen.
+3. **Even wachten.** Na 1 à 2 minuten staat de app online (het tabblad **Actions** toont een
+   groen vinkje als het klaar is).
+4. Open **https://elsjespers.github.io/TimeAura/rummikub/** op je gsm.
+
+Een latere aanpassing aan de app komt op dezelfde manier online: samenvoegen in `main` en wachten.
+De app heeft een eigen service worker die alleen de map `rummikub/` beheert.
 
 ## Goed om te weten
 
