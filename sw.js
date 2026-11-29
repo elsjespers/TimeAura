@@ -13,7 +13,8 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    // Only TimeAura's own old caches: FinAura lives on the same web address and has its own ("finaura-…").
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("timeaura-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
