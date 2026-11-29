@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>DayAura</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF5F2">
+<meta name="description" content="Je eigen kalender: cyclus, seks, medicatie en je eigen registraties, samen met je Google Agenda.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DayAura">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>#nl-badge-frame { display: none !important; }</style>
+<script>
+  // Google OAuth client (type "Web application"). The page's origin must be listed under
+  // "Authorized JavaScript origins", and the Google Calendar API must be enabled in the same
+  // Google Cloud project. See README.md. Leave empty to use DayAura without Google.
+  window.DAYAURA_GOOGLE_CLIENT_ID = "787469293303-oaiebqh007tu91819tskmh1a8tubqase.apps.googleusercontent.com";
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Jost:wght@300..600&display=swap">
+<style>
+/* DayAura: the TimeAura look (blush, peach, mauve) for a private day calendar. */
+:root {
+  --bg: #FBF5F2; --surface: #FFFFFF; --surface-2: #F8EDE9; --ink: #3D2A33; --muted: #806B74; --faint: #BCA8AF; --line: #F1E2DD;
+  --rose: #B95F7E; --rose-soft: #F8E3E9; --peach: #E39C86; --peach-soft: #FCEAE2; --mauve: #8C6FA6; --mauve-soft: #EFE8F6;
+  --plus: #4F8A6B; --plus-soft: #E2F0E8; --min: #B4475B; --min-soft: #F8E0E4; --warn: #A16C1B; --warn-soft: #F8EBD3;
+  --blue: #4A7FB0; --blue-soft: #E3EEF8;
+  --on-accent: #FFFFFF; --aura-1: #F9DCD6; --aura-2: #EBDDF3; --aura-3: #FCEBE1;
+  --shadow: 0 1px 2px rgba(110, 50, 75, .05), 0 12px 32px rgba(110, 50, 75, .07);
+  --f-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-body: "Jost", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --r-card: 24px; --r-ctl: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1B1418; --surface: #251B21; --surface-2: #30242B; --ink: #F5E9EE; --muted: #C0AAB4; --faint: #806C76; --line: #3B2C34;
+    --rose: #EA9DB6; --rose-soft: #43272F; --peach: #F0B39F; --peach-soft: #3F2A24; --mauve: #C2A9E0; --mauve-soft: #30293F;
+    --plus: #8BC6A6; --plus-soft: #1F3229; --min: #F08F9E; --min-soft: #432229; --warn: #E2B46C; --warn-soft: #3A2E1B;
+    --blue: #8FB8E0; --blue-soft: #1F2C3A;
+    --on-accent: #2A1620; --aura-1: #4B2B37; --aura-2: #322845; --aura-3: #45302A; --shadow: 0 1px 2px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1B1418; --surface: #251B21; --surface-2: #30242B; --ink: #F5E9EE; --muted: #C0AAB4; --faint: #806C76; --line: #3B2C34;
+  --rose: #EA9DB6; --rose-soft: #43272F; --peach: #F0B39F; --peach-soft: #3F2A24; --mauve: #C2A9E0; --mauve-soft: #30293F;
+  --plus: #8BC6A6; --plus-soft: #1F3229; --min: #F08F9E; --min-soft: #432229; --warn: #E2B46C; --warn-soft: #3A2E1B;
+  --blue: #8FB8E0; --blue-soft: #1F2C3A;
+  --on-accent: #2A1620; --aura-1: #4B2B37; --aura-2: #322845; --aura-3: #45302A; --shadow: 0 1px 2px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Navigation: sidebar on a computer, bottom bar on a phone */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); display: none; }
+.top-inner { display: flex; align-items: center; gap: 20px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); margin-right: auto; }
+.brand-mark { width: 34px; height: 34px; flex: 0 0 auto; }
+.brand-name { font-family: var(--f-display); font-size: 25px; font-weight: 400; letter-spacing: .01em; }
+.brand-name em { font-style: italic; color: var(--rose); }
+.side { position: fixed; left: 0; top: 0; bottom: 0; width: 236px; z-index: 25; display: flex; flex-direction: column; gap: 26px; padding: 22px 16px; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; }
+.side .brand { padding: 2px 8px; margin: 0; }
+.side-nav { display: grid; gap: 4px; }
+.side-nav a, .bottom-nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
+.side-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; }
+.nav-ico { width: 20px; height: 20px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.side-nav a:hover { background: var(--surface-2); color: var(--ink); }
+.side-nav a[aria-current="page"] { background: var(--rose-soft); color: var(--ink); }
+.side-nav a[aria-current="page"] .nav-ico { color: var(--rose); }
+.side-foot { margin-top: auto; font-size: 12px; color: var(--faint); padding: 0 8px; }
+.side-foot a { color: inherit; }
+body { padding-left: 236px; }
+.bottom-nav { display: none; }
+@media (max-width: 760px) {
+  .side { display: none; }
+  body { padding-left: 0; }
+  header.top { display: block; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 12px; border-radius: 14px; }
+  .bottom-nav .nav-ico { width: 22px; height: 22px; }
+  .bottom-nav a[aria-current="page"] { color: var(--rose); background: var(--rose-soft); }
+}
+main { padding-block: 24px 120px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); padding: 10px 18px; border-radius: 999px; font-weight: 500; text-decoration: none; color: var(--ink); min-height: 44px; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--rose); border-color: var(--rose); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.soft { background: var(--rose-soft); border-color: transparent; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.danger { color: var(--min); border-color: var(--min-soft); background: var(--min-soft); }
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--muted); font-size: 18px; line-height: 1; flex: 0 0 auto; }
+.icon-btn:hover { color: var(--ink); background: var(--surface-2); }
+
+/* Cards */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 22px 24px; min-width: 0; border: 1px solid var(--line); }
+.span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; }
+.col { display: grid; gap: 20px; align-content: start; min-width: 0; }
+@media (max-width: 960px) { .span-7, .span-5, .span-6, .span-8, .span-4 { grid-column: span 12; } }
+@media (max-width: 520px) { .grid { gap: 14px; } .col { gap: 14px; } .card { padding: 18px 16px; border-radius: 20px; } }
+.card h2 { font-family: var(--f-display); font-weight: 400; font-size: 21px; margin: 0; letter-spacing: -.005em; text-wrap: balance; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 14px; }
+.card-head .sub { color: var(--muted); font-size: 13px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 500; color: var(--muted); }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.page-head h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4vw, 34px); margin: 0; letter-spacing: -.01em; }
+.page-head h1::first-letter { text-transform: uppercase; }
+.explain { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.explain b { color: var(--ink); font-weight: 500; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 18px; border-radius: var(--r-card); background: var(--mauve-soft); margin-bottom: 20px; }
+.banner p { margin: 0; flex: 1 1 280px; }
+.banner.warn { background: var(--warn-soft); }
+
+/* Cycle hero */
+.hero { position: relative; overflow: hidden; background: linear-gradient(140deg, var(--aura-1), var(--aura-2)); border: 0; }
+.hero::after { content: ""; position: absolute; width: 280px; height: 280px; right: -100px; bottom: -130px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4vw, 34px); margin: 2px 0 14px; letter-spacing: -.01em; }
+.hero h1::first-letter { text-transform: uppercase; }
+.cycle-wrap { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.ring { width: 176px; height: 176px; flex: 0 0 auto; }
+.ring .base { stroke: color-mix(in srgb, var(--surface) 70%, transparent); }
+.ring .seg-period { stroke: var(--rose); } .ring .seg-fert { stroke: var(--mauve); } .ring .seg-pred { stroke: var(--rose); opacity: .35; }
+.ring .now { fill: var(--ink); stroke: var(--surface); stroke-width: 3; }
+.ring text { fill: var(--ink); text-anchor: middle; }
+.ring .big { font-family: var(--f-display); font-size: 40px; font-weight: 300; }
+.ring .small { font-size: 12px; fill: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.cycle-info { flex: 1 1 240px; display: grid; gap: 12px; min-width: 0; }
+.cycle-info .phase { font-family: var(--f-display); font-size: 22px; font-weight: 400; line-height: 1.2; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
+.facts div { min-width: 0; }
+.facts b { display: block; font-family: var(--f-display); font-weight: 300; font-size: 22px; line-height: 1.2; }
+.facts small { color: var(--muted); font-size: 13px; }
+@media (max-width: 520px) { .cycle-wrap { justify-content: center; gap: 18px; } .ring { width: 156px; height: 156px; } }
+.note-small { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+
+/* Quick registration buttons */
+.quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.qbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 14px 8px 12px; display: grid; justify-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--ink); min-height: 86px; position: relative; }
+.qbtn:hover { background: var(--surface-2); }
+.qbtn .em { font-size: 24px; line-height: 1; }
+.qbtn.done { background: var(--rose-soft); border-color: transparent; }
+.qbtn.done::after { content: "✓"; position: absolute; top: 6px; right: 10px; font-size: 12px; color: var(--rose); }
+
+/* Lists */
+.items { display: grid; }
+.item { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; width: 100%; color: var(--ink); border-radius: 10px; }
+button.item:hover { background: var(--surface-2); }
+.item:last-child { border-bottom: 0; }
+.item > div { min-width: 0; }
+.item .badge { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--peach-soft); font-size: 18px; }
+.item .t1 { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .t2 { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .amt { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ev-item { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); align-items: start; }
+.ev-item:last-child { border-bottom: 0; }
+.ev-item .tm { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.ev-item .tt { font-weight: 500; border-left: 3px solid var(--cal, var(--blue)); padding-left: 10px; min-width: 0; overflow-wrap: anywhere; }
+.ev-item .tt small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.empty { color: var(--muted); font-size: 14px; padding: 6px 0; margin: 0; }
+
+/* Medication checklist */
+.doses { display: grid; gap: 8px; }
+.dose { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); text-align: left; width: 100%; color: var(--ink); }
+.dose:hover { background: var(--surface-2); }
+.dose .chk { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--faint); display: grid; place-items: center; font-size: 14px; color: var(--on-accent); }
+.dose.taken { background: var(--plus-soft); border-color: transparent; }
+.dose.taken .chk { background: var(--plus); border-color: var(--plus); }
+.dose .t2 { color: var(--muted); font-size: 13px; }
+.dose .tm { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.dose.late:not(.taken) .tm { color: var(--warn); font-weight: 500; }
+
+/* Pills */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+.pill.rose { background: var(--rose-soft); color: var(--rose); }
+.pill.mauve { background: var(--mauve-soft); color: var(--mauve); }
+.pill.plus { background: var(--plus-soft); color: var(--plus); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Month calendar */
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper .lbl { min-width: 150px; text-align: center; font-weight: 500; text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-grid .dh { text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 4px 0; }
+.cday { position: relative; border: 1px solid transparent; background: transparent; border-radius: 14px; min-height: 58px; padding: 4px 2px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; min-width: 0; overflow: hidden; }
+.cday:hover { background: var(--surface-2); }
+.cday .n { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; flex: 0 0 auto; }
+.cday.out { opacity: .35; }
+.cday.today { border-color: var(--rose); }
+.cday.today .n { font-weight: 600; }
+.cday.per .n { background: var(--rose); color: var(--on-accent); }
+.cday.spot .n { box-shadow: inset 0 0 0 2px var(--rose); }
+.cday.pred .n { border: 2px dashed var(--rose); }
+.cday.fert { background: color-mix(in srgb, var(--mauve-soft) 75%, transparent); }
+.cday.ovu .n { box-shadow: 0 0 0 2px var(--mauve); }
+.cday .dots { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; gap: 3px; justify-content: center; }
+.cday .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--peach); }
+.cday .evs { display: none; width: 100%; padding: 0 4px; }
+.cday .evs span { display: block; font-size: 11px; line-height: 1.35; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 2px solid var(--cal, var(--blue)); padding-left: 4px; margin-top: 2px; color: var(--muted); }
+@media (min-width: 1000px) { .cday { min-height: 96px; align-items: stretch; } .cday .n { align-self: center; } .cday .evs { display: block; } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-top: 14px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend i.per { background: var(--rose); } .legend i.pred { border: 2px dashed var(--rose); } .legend i.fert { background: var(--mauve-soft); border: 1px solid var(--mauve); } .legend i.ovu { box-shadow: 0 0 0 2px var(--mauve); width: 9px; height: 9px; }
+
+/* Cycle history */
+.cyc-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 54px; gap: 12px; align-items: center; padding: 7px 0; font-size: 14px; }
+.cyc-row .d { color: var(--muted); font-size: 13px; }
+.cyc-bar { height: 12px; border-radius: 999px; background: var(--surface-2); position: relative; overflow: hidden; }
+.cyc-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; }
+.cyc-bar i.c { background: var(--peach-soft); border: 1px solid var(--peach); }
+.cyc-bar i.p { background: var(--rose); }
+.cyc-row b { font-weight: 500; text-align: right; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.stats div { min-width: 0; }
+.stats b { display: block; font-family: var(--f-display); font-weight: 300; font-size: 28px; line-height: 1.2; }
+.stats small { color: var(--muted); font-size: 13px; }
+@media (max-width: 620px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr) 32px; gap: 10px; align-items: center; font-size: 14px; }
+.bar-row .track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar-row .track i { display: block; height: 100%; background: var(--mauve); border-radius: 999px; }
+.bar-row b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Forms */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > span { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.input { width: 100%; padding: 10px 14px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface); min-height: 44px; }
+.input:focus { border-color: var(--rose); outline: none; box-shadow: 0 0 0 3px var(--rose-soft); }
+textarea.input { min-height: 70px; resize: vertical; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span { display: block; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; }
+.chip input:checked + span { background: var(--rose-soft); border-color: var(--rose); color: var(--ink); }
+.chip input:focus-visible + span { outline: 2px solid var(--rose); outline-offset: 2px; }
+.check-row { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--rose); }
+.form-error { color: var(--min); background: var(--min-soft); padding: 10px 14px; border-radius: var(--r-ctl); margin: 0; font-size: 14px; }
+.stack { display: grid; gap: 14px; }
+.settings-section + .settings-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.settings-section h3 { font-family: var(--f-display); font-weight: 400; font-size: 18px; margin: 0 0 4px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 6px; }
+.form-actions .right { display: flex; gap: 10px; margin-left: auto; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatches label { position: relative; }
+.swatches input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.swatches span { display: block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.swatches input:checked + span { box-shadow: 0 0 0 2px var(--ink); }
+.cal-pick { display: grid; gap: 8px; }
+.cal-pick label { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.cal-pick i { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
+.cal-pick input { width: 18px; height: 18px; accent-color: var(--rose); }
+
+/* Sheet */
+.sheet { position: fixed; inset: 0; z-index: 50; display: grid; align-items: end; justify-items: center; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(40, 20, 30, .38); backdrop-filter: blur(2px); }
+.sheet-panel { position: relative; width: min(560px, 100%); max-height: min(92vh, 860px); overflow-y: auto; background: var(--surface); border-radius: 28px 28px 0 0; padding: 22px 22px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(60, 20, 40, .18); }
+@media (min-width: 761px) { .sheet { align-items: center; } .sheet-panel { border-radius: 28px; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sheet-head h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; margin: 0; }
+.sheet-head h2::first-letter { text-transform: uppercase; }
+.sheet-head .nav { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+.sheet h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500; margin: 18px 0 6px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 999px; font-weight: 500; box-shadow: var(--shadow); max-width: calc(100% - 32px); text-align: center; margin-left: 118px; }
+@media (max-width: 760px) { .toast { margin-left: 0; } }
+@media (min-width: 761px) { .toast { bottom: 28px; } }
+.sync-pill { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; max-width: 340px; padding: 10px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; }
+.sync-pill.warn { background: var(--warn-soft); }
+.sync-pill button { border: 0; background: var(--rose); color: var(--on-accent); border-radius: 999px; padding: 4px 12px; font-weight: 500; }
+.sync-pill small { flex-basis: 100%; color: var(--muted); }
+@media (min-width: 761px) { .sync-pill { bottom: 20px; } }
+.version { margin: 14px 0 0; color: var(--faint); font-size: 12px; }
+a.link { color: var(--rose); font-weight: 500; }
+
+/* Lock screen */
+.lock { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 24px; }
+.lock .box { width: min(320px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
+.lock .brand-mark { width: 56px; height: 56px; }
+.lock input { text-align: center; font-size: 22px; letter-spacing: .3em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E39C86"/><stop offset="1" stop-color="#8C6FA6"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 40 40">
+      <g fill="url(#petal)" opacity=".92">
+        <ellipse cx="20" cy="9.5" rx="6" ry="9"/>
+        <ellipse cx="20" cy="9.5" rx="6" ry="9" transform="rotate(60 20 20)"/>
+        <ellipse cx="20" cy="9.5" rx="6" ry="9" transform="rotate(120 20 20)"/>
+        <ellipse cx="20" cy="9.5" rx="6" ry="9" transform="rotate(180 20 20)"/>
+        <ellipse cx="20" cy="9.5" rx="6" ry="9" transform="rotate(240 20 20)"/>
+        <ellipse cx="20" cy="9.5" rx="6" ry="9" transform="rotate(300 20 20)"/>
+      </g>
+      <circle cx="20" cy="20" r="9" fill="#FFFFFF"/>
+      <path d="M22.6 15.6a5 5 0 1 0 0 8.8a4 4 0 0 1 0-8.8z" fill="#B95F7E"/>
+    </symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 24 24"><path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.2 9.2l5.6 5.6"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  </defs>
+</svg>
+
+<aside class="side">
+  <a class="brand" href="#vandaag" aria-label="DayAura, naar vandaag">
+    <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+    <span class="brand-name">Day<em>Aura</em></span>
+  </a>
+  <nav class="side-nav" aria-label="Onderdelen">
+    <a href="#vandaag" data-view="vandaag"><svg class="nav-ico"><use href="#i-today"/></svg>Vandaag</a>
+    <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
+    <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
+    <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
+    <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Instellingen</a>
+  </nav>
+  <div class="side-foot">Alleen voor jou · <a href="privacy.html">privacy</a></div>
+</aside>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#vandaag" aria-label="DayAura, naar vandaag">
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+      <span class="brand-name">Day<em>Aura</em></span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banner"></div>
+  <div id="view"></div>
+</main>
+
+<nav class="bottom-nav" aria-label="Onderdelen">
+  <a href="#vandaag" data-view="vandaag"><svg class="nav-ico"><use href="#i-today"/></svg>Vandaag</a>
+  <a href="#kalender" data-view="kalender"><svg class="nav-ico"><use href="#i-cal"/></svg>Kalender</a>
+  <a href="#cyclus" data-view="cyclus"><svg class="nav-ico"><use href="#i-cycle"/></svg>Cyclus</a>
+  <a href="#medicatie" data-view="medicatie"><svg class="nav-ico"><use href="#i-pill"/></svg>Medicatie</a>
+  <a href="#instellingen" data-view="instellingen"><svg class="nav-ico"><use href="#i-set"/></svg>Meer</a>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheetBody"></div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="syncPill" class="sync-pill" hidden role="status"></div>
+<div id="lock" class="lock" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const APP_VERSION = "1.0";
+  const $ = s => document.querySelector(s);
+  const viewEl = $("#view"), bannerEl = $("#banner"), sheetEl = $("#sheet"), sheetBody = $("#sheetBody");
+
+  /* ---------- Small helpers ---------- */
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const todayStr = () => ymd(new Date());
+  const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const diffDays = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
+  const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+  const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
+  const DSHORT = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+  const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+  const fmtDate = s => { const d = parseD(s); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; };
+  const fmtShort = s => { const d = parseD(s); return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3); };
+  const fmtLong = s => { const d = parseD(s); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); };
+  const inDays = n => n === 0 ? "vandaag" : n === 1 ? "morgen" : n === -1 ? "gisteren" : n > 0 ? "over " + n + " dagen" : Math.abs(n) + " dagen geleden";
+  const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+  const lsGet = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? def : v; } catch (e) { return def; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  /* ---------- Registration types ---------- */
+  const FLOW = [["spot", "Spotting"], ["licht", "Licht"], ["normaal", "Normaal"], ["hevig", "Hevig"]];
+  const SYMPTOMS = ["Krampen", "Hoofdpijn", "Migraine", "Gevoelige borsten", "Opgeblazen", "Rugpijn", "Acne", "Vermoeid", "Misselijk", "Slecht geslapen", "Trek", "Afscheiding"];
+  const MOODS = ["Blij", "Kalm", "Energiek", "Verliefd", "Prikkelbaar", "Somber", "Angstig", "Emotioneel", "Gestresseerd", "Moe"];
+  const SEX_PROT = [["beschermd", "Beschermd"], ["onbeschermd", "Onbeschermd"], ["nvt", "Niet van toepassing"]];
+  const SEX_EXTRA = ["Orgasme", "Alleen", "Pijn", "Veel zin"];
+  const BUILTIN = {
+    period:  { name: "Menstruatie", emoji: "🩸", color: "#B95F7E", one: true },
+    symptom: { name: "Symptomen", emoji: "🤕", color: "#E39C86", one: true },
+    mood:    { name: "Stemming", emoji: "🌈", color: "#8C6FA6", one: true },
+    sex:     { name: "Seks", emoji: "❤️", color: "#B4475B", one: false },
+    med:     { name: "Medicatie", emoji: "💊", color: "#4F8A6B", one: false },
+    temp:    { name: "Temperatuur", emoji: "🌡️", color: "#A16C1B", one: true },
+    journal: { name: "Dagboek", emoji: "📝", color: "#806B74", one: true }
+  };
+  const PALETTE = ["#B95F7E", "#E39C86", "#8C6FA6", "#4F8A6B", "#A16C1B", "#4A7FB0", "#806B74"];
+  const INPUTS = { check: "Afvinken (ja)", number: "Getal", scale: "Schaal 1 tot 5", text: "Tekst" };
+
+  /* ---------- Storage: everything stays on this device; Drive sync is optional ---------- */
+  const DATA_KEY = "dayaura-data-v1", PIN_KEY = "dayaura-pin-v1", VIEW_KEY = "dayaura-view-v1";
+  let data = lsGet(DATA_KEY, null);
+  if (!data || typeof data.items !== "object") data = { items: {}, tomb: {} };
+  if (!data.tomb) data.tomb = {};
+  const persist = () => lsSet(DATA_KEY, data);
+  const all = kind => Object.values(data.items).filter(x => x.kind === kind);
+  const DEFAULT_CFG = () => ({ cycleLen: 28, periodLen: 5, luteal: 14, showFertile: true, showPred: true, quick: ["period", "symptom", "mood", "sex", "med", "temp", "journal"] });
+  const cfg = () => ({ ...DEFAULT_CFG(), ...(data.items.cfg || {}) });
+  function put(obj) {
+    obj.updated = new Date().toISOString();
+    data.items[obj.id] = obj; delete data.tomb[obj.id];
+    persist(); changed();
+  }
+  function remove(id) {
+    if (!data.items[id]) return;
+    delete data.items[id]; data.tomb[id] = new Date().toISOString();
+    persist(); changed();
+  }
+  function saveCfg(patch) { put({ ...(data.items.cfg || {}), ...patch, id: "cfg", kind: "cfg" }); }
+  // Merge with the copy from Drive: per item the newest change wins; a deletion wins over older edits.
+  function mergeRemote(remote) {
+    if (!remote || typeof remote.items !== "object") return { upload: true, changed: false };
+    const rI = remote.items, rT = remote.tomb || {};
+    const ids = new Set([...Object.keys(data.items), ...Object.keys(rI), ...Object.keys(data.tomb), ...Object.keys(rT)]);
+    let upload = false, chg = false;
+    ids.forEach(id => {
+      const L = data.items[id], R = rI[id];
+      const tomb = [data.tomb[id] || "", rT[id] || ""].sort().pop();
+      const best = L && R ? ((R.updated || "") > (L.updated || "") ? R : L) : (L || R);
+      if (tomb && (!best || tomb >= (best.updated || ""))) {
+        if (L) { delete data.items[id]; chg = true; }
+        data.tomb[id] = tomb;
+        if (R || rT[id] !== tomb) upload = true;
+      } else if (best) {
+        if (!L || JSON.stringify(L) !== JSON.stringify(best)) { data.items[id] = best; chg = true; }
+        delete data.tomb[id];
+        if (!R || R.updated !== best.updated) upload = true;
+      }
+    });
+    // Forget deletions older than a year.
+    const cut = new Date(Date.now() - 365 * 864e5).toISOString();
+    Object.keys(data.tomb).forEach(id => { if (data.tomb[id] < cut) delete data.tomb[id]; });
+    persist();
+    return { upload, changed: chg, doc: { app: "DayAura", version: 1, items: data.items, tomb: data.tomb } };
+  }
+
+  /* ---------- Types (built-in + your own) ---------- */
+  const customTypes = () => all("type").sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  function typeInfo(t) {
+    if (BUILTIN[t]) return { key: t, ...BUILTIN[t] };
+    const c = data.items[t];
+    if (c && c.kind === "type") return { key: t, name: c.name, emoji: c.emoji || "✳️", color: c.color || PALETTE[5], one: !c.many, custom: c };
+    return { key: t, name: "Onbekend", emoji: "•", color: "#BCA8AF", one: false };
+  }
+  const allTypeKeys = () => [...Object.keys(BUILTIN), ...customTypes().map(t => t.id)];
+
+  /* ---------- Entries ---------- */
+  let byDate = {};
+  function reindex() {
+    byDate = {};
+    all("entry").forEach(e => { (byDate[e.date] = byDate[e.date] || []).push(e); });
+    Object.values(byDate).forEach(l => l.sort((a, b) => (a.time || "").localeCompare(b.time || "") || (a.updated || "").localeCompare(b.updated || "")));
+    cycleCache = null;
+  }
+  const entriesOn = d => byDate[d] || [];
+  const findOne = (d, type) => entriesOn(d).find(e => e.type === type);
+  function describe(e) {
+    const v = e.val || {}, t = typeInfo(e.type);
+    switch (e.type) {
+      case "period": return (FLOW.find(f => f[0] === v.flow) || [0, ""])[1];
+      case "symptom": case "mood": return (v.tags || []).join(", ");
+      case "sex": return [(SEX_PROT.find(p => p[0] === v.prot) || [0, ""])[1], ...(v.tags || [])].filter(Boolean).join(" · ");
+      case "med": return [v.name, v.dose].filter(Boolean).join(" · ");
+      case "temp": return v.value ? String(v.value).replace(".", ",") + " °C" : "";
+      case "journal": return "";
+      default: {
+        const c = t.custom; if (!c) return "";
+        if (c.input === "check") return "Ja";
+        if (c.input === "scale") return v.value ? "●".repeat(+v.value) + "○".repeat(5 - v.value) : "";
+        if (c.input === "number") return v.value !== "" && v.value != null ? String(v.value).replace(".", ",") + (c.unit ? " " + c.unit : "") : "";
+        return v.value || "";
+      }
+    }
+  }
+
+  /* ---------- Cycle: periods from your registrations, then predictions ---------- */
+  let cycleCache = null;
+  function cycle() {
+    if (cycleCache) return cycleCache;
+    const c = cfg(), today = todayStr();
+    const days = all("entry").filter(e => e.type === "period" && e.val && e.val.flow && e.val.flow !== "spot").map(e => e.date).sort();
+    const uniq = [...new Set(days)];
+    // Bleeding days less than three days apart belong to the same period.
+    const periods = [];
+    uniq.forEach(d => {
+      const last = periods[periods.length - 1];
+      if (last && diffDays(last.end, d) <= 2) last.end = d; else periods.push({ start: d, end: d });
+    });
+    periods.forEach((p, i) => { p.len = diffDays(p.start, p.end) + 1; p.cycle = periods[i + 1] ? diffDays(p.start, periods[i + 1].start) : null; });
+    const valid = periods.filter(p => p.cycle && p.cycle >= 15 && p.cycle <= 60).slice(-6);
+    const cycleLen = valid.length ? Math.round(mean(valid.map(p => p.cycle))) : c.cycleLen;
+    const lens = periods.filter(p => p.len <= 12 && (p.end < today || diffDays(p.start, today) >= 7)).slice(-6).map(p => p.len);
+    const periodLen = lens.length ? Math.round(mean(lens)) : c.periodLen;
+    const luteal = Math.min(Math.max(+c.luteal || 14, 8), 18);
+    const last = periods[periods.length - 1] || null;
+    const res = { periods, cycleLen, periodLen, luteal, last, learned: valid.length, preds: [], fert: [], dayMap: {} };
+    if (!last) { cycleCache = res; return res; }
+    res.cycleDay = diffDays(last.start, today) + 1;
+    let next = addDays(last.start, cycleLen);
+    res.nextStart = next;
+    res.late = next < today ? diffDays(next, today) : 0;
+    // Current cycle's fertile days, then six cycles ahead.
+    const startsAhead = [];
+    let base = next < today ? today : next;
+    for (let i = 0; i < 6; i++) startsAhead.push(addDays(base, i * cycleLen));
+    res.preds = startsAhead.map(s => ({ start: s, end: addDays(s, periodLen - 1) }));
+    const cycStarts = [last.start, ...startsAhead];
+    const ends = [next, ...startsAhead.map(s => addDays(s, cycleLen))];
+    cycStarts.forEach((s, i) => {
+      const ov = addDays(ends[i], -luteal);
+      if (ov <= s) return;
+      res.fert.push({ from: addDays(ov, -5), to: addDays(ov, 1), ov });
+    });
+    res.curFert = res.fert[0];
+    // Per-day labels for the calendar.
+    const mark = (d, k) => { (res.dayMap[d] = res.dayMap[d] || {})[k] = true; };
+    if (c.showFertile) res.fert.forEach(f => { for (let d = f.from; d <= f.to; d = addDays(d, 1)) mark(d, "fert"); mark(f.ov, "ovu"); });
+    if (c.showPred) res.preds.forEach(p => { for (let d = p.start; d <= p.end; d = addDays(d, 1)) if (d >= today) mark(d, "pred"); });
+    periods.forEach(p => { for (let d = p.start; d <= p.end; d = addDays(d, 1)) { const e = findOne(d, "period"); if (e && e.val.flow !== "spot") mark(d, "per"); } });
+    all("entry").forEach(e => { if (e.type === "period" && e.val && e.val.flow === "spot") mark(e.date, "spot"); });
+    // Phase for today.
+    const cd = res.cycleDay, f = res.curFert;
+    const today0 = today;
+    if (findOne(today0, "period") && findOne(today0, "period").val.flow !== "spot") res.phase = "Menstruatie";
+    else if (res.late) res.phase = "Menstruatie is " + res.late + (res.late === 1 ? " dag" : " dagen") + " later dan verwacht";
+    else if (cd <= periodLen && diffDays(last.end, today) <= 1) res.phase = "Menstruatie";
+    else if (f && today >= f.from && today <= f.to) res.phase = today === f.ov ? "Verwachte eisprong" : "Vruchtbare dagen";
+    else if (f && today < f.from) res.phase = "Folliculaire fase";
+    else res.phase = "Luteale fase";
+    cycleCache = res;
+    return res;
+  }
+
+  /* ---------- Google: Drive (sync) + Calendar (read) ---------- */
+  const CLIENT_ID = String(window.DAYAURA_GOOGLE_CLIENT_ID || "");
+  const SYNC_KEY = "dayaura-sync-v1", GCAL_KEY = "dayaura-gcal-v1", GAPI = "https://www.googleapis.com";
+  const SCOPES = ["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/userinfo.email"].join(" ");
+  const cloud = { st: lsGet(SYNC_KEY, {}) || {}, token: "", exp: 0, busy: false, err: "", syncedNow: false, timer: null, seq: 0 };
+  try { const t = JSON.parse(sessionStorage.getItem(SYNC_KEY) || "null"); if (t && t.exp > Date.now()) { cloud.token = t.token; cloud.exp = t.exp; } } catch (e) {}
+  const cloudSave = () => lsSet(SYNC_KEY, cloud.st);
+  const cloudOn = () => !!(CLIENT_ID && cloud.st.connected);
+  const driveOn = () => cloudOn() && cloud.st.drive !== false;
+  const calOn = () => cloudOn() && cloud.st.cal !== false;
+  const tokenOk = () => cloud.token && Date.now() < cloud.exp;
+  let gcal = lsGet(GCAL_KEY, null) || { calendars: [], events: [], from: "", to: "", fetched: 0 };
+  let evByDate = {};
+  function indexEvents() {
+    evByDate = {};
+    const off = new Set(cloud.st.calOff || []);
+    const colors = Object.fromEntries((gcal.calendars || []).map(c => [c.id, c.color]));
+    (gcal.events || []).forEach(ev => {
+      if (off.has(ev.cal)) return;
+      ev.color = colors[ev.cal] || ev.color;
+      let d = ev.start, n = 0;
+      while (d <= ev.last && n++ < 62) { (evByDate[d] = evByDate[d] || []).push(ev); d = addDays(d, 1); }
+    });
+    Object.values(evByDate).forEach(l => l.sort((a, b) => (a.allDay === b.allDay ? 0 : a.allDay ? -1 : 1) || (a.time || "").localeCompare(b.time || "")));
+  }
+  const eventsOn = d => calOn() ? (evByDate[d] || []) : [];
+  let gisLoading = null;
+  function loadGis() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    if (!gisLoading) gisLoading = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = () => res(); s.onerror = () => { gisLoading = null; rej(new Error("Google is niet bereikbaar. Ben je online?")); };
+      document.head.appendChild(s);
+    });
+    return gisLoading;
+  }
+  async function getToken(interactive) {
+    if (tokenOk()) return;
+    if (!interactive) { const e = new Error("tik nodig"); e.needsTap = true; throw e; }
+    await loadGis();
+    await new Promise((res, rej) => {
+      const tc = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID, scope: SCOPES, prompt: cloud.st.connected ? "" : "consent", login_hint: cloud.st.email || undefined,
+        callback: r => {
+          if (r.error) return rej(new Error(r.error === "access_denied" ? "Je gaf geen toestemming." : r.error));
+          cloud.token = r.access_token; cloud.exp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
+          cloud.granted = r.scope || "";
+          try { sessionStorage.setItem(SYNC_KEY, JSON.stringify({ token: cloud.token, exp: cloud.exp })); } catch (e) {}
+          res();
+        },
+        error_callback: e => rej(new Error(e && e.type === "popup_closed" ? "Aanmelden afgebroken." : "Het aanmeldvenster kon niet openen. Laat pop-ups toe voor deze site."))
+      });
+      tc.requestAccessToken();
+    });
+  }
+  async function api(url, opts) {
+    const r = await fetch(url, { ...(opts || {}), headers: { ...((opts && opts.headers) || {}), Authorization: "Bearer " + cloud.token } });
+    if (!r.ok) {
+      if (r.status === 401) { cloud.token = ""; cloud.exp = 0; }
+      let why = "";
+      try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (e) {}
+      const e = new Error(r.status === 401 ? "Je Google-toegang is verlopen." : r.status === 403 ? "Google weigert de toegang. " + why : "Google gaf fout " + r.status + ". " + why); e.status = r.status; throw e;
+    }
+    return r.status === 204 ? null : r.json();
+  }
+  async function driveSync() {
+    let id = cloud.st.fileId || "", remote = null;
+    if (id) { try { remote = await api(`${GAPI}/drive/v3/files/${id}?alt=media`); } catch (e) { if (e.status === 404) id = ""; else throw e; } }
+    if (!id) {
+      const l = await api(`${GAPI}/drive/v3/files?spaces=appDataFolder&fields=files(id)&q=${encodeURIComponent("name='dayaura.json'")}`);
+      id = (l.files && l.files[0] && l.files[0].id) || "";
+      if (id) remote = await api(`${GAPI}/drive/v3/files/${id}?alt=media`);
+    }
+    const res = mergeRemote(remote);
+    if (res.upload) {
+      const body = JSON.stringify(res.doc);
+      if (id) await api(`${GAPI}/upload/drive/v3/files/${id}?uploadType=media&fields=id`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body });
+      else {
+        const b = "dayaura" + Date.now();
+        const created = await api(`${GAPI}/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b },
+          body: `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: "dayaura.json", parents: ["appDataFolder"] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--` });
+        id = created.id;
+      }
+    }
+    cloud.st.fileId = id;
+    if (res.changed) reindex();
+  }
+  // Fetches a window of months around the month you look at, from every calendar you show.
+  function calWindow(month) {
+    const m = parseD((month || todayStr()).slice(0, 7) + "-01");
+    const from = ymd(new Date(m.getFullYear(), m.getMonth() - 2, 1)), to = ymd(new Date(m.getFullYear(), m.getMonth() + 5, 1));
+    return { from, to };
+  }
+  function normEvent(ev, cal) {
+    if (!ev.start) return null;
+    let start, last, time = "", endTime = "", allDay = false;
+    if (ev.start.date) { allDay = true; start = ev.start.date; last = addDays(ev.end && ev.end.date ? ev.end.date : addDays(start, 1), -1); }
+    else {
+      const s = new Date(ev.start.dateTime), e = new Date(ev.end && ev.end.dateTime ? ev.end.dateTime : ev.start.dateTime);
+      start = ymd(s); time = pad(s.getHours()) + ":" + pad(s.getMinutes());
+      endTime = pad(e.getHours()) + ":" + pad(e.getMinutes());
+      last = ymd(e); if (last > start && endTime === "00:00") last = addDays(last, -1);
+    }
+    if (last < start) last = start;
+    return { id: cal.id + "/" + ev.id, cal: cal.id, title: ev.summary || "(geen titel)", start, last, time, endTime, allDay, loc: ev.location || "", link: ev.htmlLink || "" };
+  }
+  async function calFetch(month) {
+    const list = await api(`${GAPI}/calendar/v3/users/me/calendarList?maxResults=250`);
+    const cals = (list.items || []).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: c.backgroundColor || "#4A7FB0", primary: !!c.primary, selected: c.selected !== false }));
+    if (!cloud.st.calOff) cloud.st.calOff = cals.filter(c => !c.selected).map(c => c.id);
+    const off = new Set(cloud.st.calOff);
+    const { from, to } = calWindow(month);
+    const tMin = parseD(from).toISOString(), tMax = parseD(to).toISOString();
+    const events = [];
+    for (const c of cals) {
+      if (off.has(c.id)) continue;
+      let pageToken = "", n = 0;
+      do {
+        const q = new URLSearchParams({ timeMin: tMin, timeMax: tMax, singleEvents: "true", orderBy: "startTime", maxResults: "2500" });
+        if (pageToken) q.set("pageToken", pageToken);
+        const r = await api(`${GAPI}/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?${q}`);
+        (r.items || []).forEach(ev => { if (ev.status !== "cancelled") { const x = normEvent(ev, c); if (x) events.push(x); } });
+        pageToken = r.nextPageToken || "";
+      } while (pageToken && ++n < 10);
+    }
+    gcal = { calendars: cals, events, from, to, fetched: Date.now() };
+    lsSet(GCAL_KEY, gcal);
+    indexEvents();
+  }
+  async function cloudSync(interactive, month) {
+    if (!CLIENT_ID || cloud.busy) return;
+    if (!cloud.st.connected && !interactive) return;
+    if (!tokenOk() && !interactive) { renderCloud(); return; }
+    if (!navigator.onLine) { cloud.err = "Je bent offline. Wijzigingen gaan mee zodra je weer online bent."; renderCloud(); return; }
+    cloud.busy = true; cloud.err = ""; renderCloud();
+    const startSeq = cloud.seq;
+    try {
+      await getToken(interactive);
+      if (!cloud.st.email) { const u = await api(GAPI + "/oauth2/v3/userinfo"); cloud.st.email = u.email || ""; }
+      cloud.st.connected = true;
+      if (driveOn()) { await driveSync(); cloud.st.lastSync = Date.now(); if (cloud.seq === startSeq) cloud.st.dirty = false; }
+      if (calOn()) {
+        try { await calFetch(month || state.month); }
+        catch (e) { cloud.calErr = e.status === 403 ? "Google Agenda gaf geen toegang. Is de Calendar API aangezet en gaf je toestemming voor je agenda?" : String(e.message || e); throw e; }
+        cloud.calErr = "";
+      }
+      cloud.syncedNow = true;
+    } catch (e) {
+      if (!e.needsTap) cloud.err = String((e && e.message) || e).replace(/^Error:\s*/, "");
+    } finally {
+      cloud.busy = false; cloudSave(); renderCloud();
+      if (sheetEl.hidden && !(state.view === "instellingen" && state.editing)) render();
+      else if (state.view === "instellingen") renderCloudCard();
+      if (cloud.st.dirty && tokenOk() && cloud.seq !== startSeq) scheduleSync();
+    }
+  }
+  function scheduleSync() { clearTimeout(cloud.timer); cloud.timer = setTimeout(() => cloudSync(false), 1500); }
+  function cloudDisconnect() {
+    try { if (cloud.token && window.google && google.accounts) google.accounts.oauth2.revoke(cloud.token, () => {}); } catch (e) {}
+    cloud.token = ""; cloud.exp = 0; cloud.st = {}; cloud.err = ""; cloud.syncedNow = false;
+    gcal = { calendars: [], events: [], from: "", to: "", fetched: 0 }; lsSet(GCAL_KEY, null); indexEvents();
+    try { sessionStorage.removeItem(SYNC_KEY); } catch (e) {}
+    cloudSave(); renderCloud(); render();
+  }
+  const agoText = t => { if (!t) return "nog nooit"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "net" : m < 60 ? m + " min geleden" : m < 1440 ? Math.round(m / 60) + " uur geleden" : fmtDate(ymd(new Date(t))); };
+  function renderCloud() {
+    const el = $("#syncPill");
+    if (!cloudOn()) { el.hidden = true; return; }
+    let html = "";
+    if (cloud.busy) html = `<span>Synchroniseren met Google…</span>`;
+    else if (cloud.err) html = `<span>Synchroniseren lukte niet.</span><button type="button" data-cloud-sync>Opnieuw</button><small>${esc(cloud.err)}</small>`;
+    else if (!tokenOk() && (!cloud.syncedNow || cloud.st.dirty)) html = `<span>${cloud.st.dirty ? "Wijzigingen nog niet in je Drive." : "Haal je agenda en registraties op."}</span><button type="button" data-cloud-sync>↻ Synchroniseren</button>`;
+    el.hidden = !html; el.className = "sync-pill" + (cloud.err ? " warn" : ""); el.innerHTML = html;
+  }
+  function changed() {
+    reindex();
+    if (driveOn()) { cloud.seq++; cloud.st.dirty = true; cloudSave(); if (tokenOk()) scheduleSync(); else renderCloud(); }
+  }
+
+  /* ---------- App state & routing ---------- */
+  const VIEWS = ["vandaag", "kalender", "cyclus", "medicatie", "instellingen"];
+  const state = { view: "vandaag", month: todayStr().slice(0, 7), editing: false };
+  function route() {
+    const h = location.hash.replace("#", "");
+    state.view = VIEWS.includes(h) ? h : "vandaag";
+    state.editing = false;
+    render(); window.scrollTo(0, 0);
+  }
+  function render() {
+    document.querySelectorAll("[data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === state.view ? "page" : "false"));
+    renderBanner();
+    ({ vandaag: renderToday, kalender: renderCalendar, cyclus: renderCycle, medicatie: renderMeds, instellingen: renderSettings })[state.view]();
+  }
+  function renderBanner() {
+    let html = "";
+    const lastBackup = +lsGet("dayaura-backup", 0) || 0;
+    if (!driveOn() && Object.keys(data.items).length > 20 && Date.now() - lastBackup > 30 * 864e5)
+      html = `<div class="banner warn"><p><b>Maak eens een back-up.</b> Je gegevens staan alleen in deze browser. Download een kopie, of zet synchroniseren via je Google Drive aan.</p><a class="btn small" href="#instellingen">Naar instellingen</a></div>`;
+    bannerEl.innerHTML = html;
+  }
+  let toastTimer = null;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3000); }
+
+  /* ---------- Cycle ring ---------- */
+  function ringSvg(cy) {
+    const R = 72, C = 2 * Math.PI * R, L = cy.cycleLen;
+    const arc = (a, b, cls) => {
+      a = Math.max(0, a); b = Math.min(L, b); if (b <= a) return "";
+      return `<circle class="${cls}" cx="88" cy="88" r="${R}" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${((b - a) / L * C).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-a / L * C).toFixed(1)}" transform="rotate(-90 88 88)"/>`;
+    };
+    const day = Math.min(cy.cycleDay, L);
+    let segs = arc(0, cy.last.len > 1 ? cy.last.len : cy.periodLen, "seg-period");
+    if (cy.curFert && cfg().showFertile) { const a = diffDays(cy.last.start, cy.curFert.from), b = diffDays(cy.last.start, cy.curFert.to) + 1; segs += arc(a, b, "seg-fert"); }
+    const ang = (day - .5) / L * 2 * Math.PI - Math.PI / 2;
+    const nx = 88 + R * Math.cos(ang), ny = 88 + R * Math.sin(ang);
+    return `<svg class="ring" viewBox="0 0 176 176" role="img" aria-label="Cyclusdag ${cy.cycleDay} van ongeveer ${L}">
+      <circle class="base" cx="88" cy="88" r="${R}" fill="none" stroke-width="12"/>${segs}
+      <circle class="now" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="8"/>
+      <text class="small" x="88" y="70">cyclusdag</text>
+      <text class="big" x="88" y="106">${cy.cycleDay}</text>
+      <text class="small" x="88" y="128">van ~${L}</text></svg>`;
+  }
+  function cycleHero(withActions) {
+    const cy = cycle(), t = todayStr();
+    if (!cy.last) return `<div class="card hero"><span class="eyebrow">Je cyclus</span><h1>Nog geen menstruatie geregistreerd</h1>
+      <p class="explain">Registreer de eerste dag van je laatste menstruatie, dan rekent DayAura je cyclus uit en voorspelt het je volgende menstruatie en vruchtbare dagen. Hoe meer cycli, hoe beter de voorspelling.</p>
+      <div class="actions"><button class="btn primary" data-start-period>Menstruatie gestart</button><button class="btn" data-past-period>Eerder begonnen…</button></div></div>`;
+    const nextIn = diffDays(t, cy.nextStart);
+    const f = cy.curFert;
+    const fertTxt = !f ? "—" : t > f.to ? "voorbij" : t >= f.from ? "nu, tot " + fmtShort(f.to) : fmtShort(f.from) + " – " + fmtShort(f.to);
+    const todayPer = findOne(t, "period");
+    return `<div class="card hero"><span class="eyebrow">${esc(fmtDate(t))}</span><h1>${esc(cy.phase)}</h1>
+      <div class="cycle-wrap">${ringSvg(cy)}
+        <div class="cycle-info">
+          <div class="facts">
+            <div><small>Volgende menstruatie</small><b>${cy.late ? "te laat" : fmtShort(cy.nextStart)}</b><small>${cy.late ? "verwacht op " + fmtShort(cy.nextStart) : inDays(nextIn)}</small></div>
+            <div><small>Vruchtbare dagen</small><b>${f && t <= f.to ? fmtShort(f.ov) : "—"}</b><small>${f && t <= f.to ? "eisprong · " + fertTxt : "deze cyclus voorbij"}</small></div>
+            <div><small>Gemiddelde cyclus</small><b>${cy.cycleLen} dagen</b><small>${cy.learned ? "uit " + cy.learned + (cy.learned === 1 ? " cyclus" : " cycli") : "standaardwaarde"}</small></div>
+            <div><small>Menstruatie duurt</small><b>${cy.periodLen} dagen</b><small>gemiddeld</small></div>
+          </div>
+          ${withActions ? `<div class="actions" style="margin-top:0">${todayPer ? `<button class="btn soft small" data-open-entry="period" data-date="${t}">🩸 Vandaag: ${esc(describe(todayPer).toLowerCase())}</button>` : `<button class="btn primary small" data-start-period>🩸 Menstruatie vandaag</button>`}<button class="btn small" data-past-period>Eerder begonnen…</button></div>` : ""}
+        </div>
+      </div>
+      <p class="note-small">Voorspellingen zijn een schatting op basis van je eigen registraties. Gebruik ze niet als anticonceptie.</p></div>`;
+  }
+
+  /* ---------- Vandaag ---------- */
+  function entryItem(e, showDate) {
+    const t = typeInfo(e.type), d = describe(e);
+    return `<button class="item" data-edit-entry="${e.id}"><span class="badge" style="background:${t.color}22">${t.emoji}</span>
+      <div><div class="t1">${esc(t.name)}${d ? ` <span class="muted" style="font-weight:400">· ${esc(d)}</span>` : ""}</div>${e.note ? `<div class="t2">${esc(e.note)}</div>` : ""}</div>
+      <span class="amt">${showDate ? esc(fmtShort(e.date)) + " " : ""}${esc(e.time || "")}</span></button>`;
+  }
+  function eventItems(list) {
+    return list.map(ev => `<a class="ev-item" ${ev.link ? `href="${esc(ev.link)}" target="_blank" rel="noopener"` : ""} style="--cal:${esc(ev.color || "")}">
+      <span class="tm">${ev.allDay ? "hele dag" : esc(ev.time)}</span><span class="tt">${esc(ev.title)}${ev.loc ? `<small>${esc(ev.loc)}</small>` : ""}</span></a>`).join("");
+  }
+  function calHint() {
+    if (!CLIENT_ID) return "";
+    if (!cloudOn()) return `<p class="explain">Koppel je Google Agenda om je afspraken hier te zien.</p><button class="btn small" data-cloud-sync>Aanmelden met Google</button>`;
+    if (!calOn()) return `<p class="empty">Google Agenda staat uit (zie Instellingen).</p>`;
+    if (cloud.calErr) return `<p class="form-error">${esc(cloud.calErr)}</p>`;
+    if (!gcal.fetched) return `<p class="explain">Je agenda is nog niet opgehaald.</p><button class="btn small" data-cloud-sync>↻ Ophalen</button>`;
+    return "";
+  }
+  function dosesFor(d) {
+    const meds = all("med").filter(m => m.active !== false && (!m.from || m.from <= d) && (!m.to || m.to >= d)).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    const taken = entriesOn(d).filter(e => e.type === "med");
+    const out = [];
+    meds.forEach(m => {
+      const times = (m.times || []).filter(Boolean).sort();
+      if (!times.length) return;
+      if (m.every > 1 && m.from && diffDays(m.from, d) % m.every !== 0) return;
+      times.forEach(slot => out.push({ med: m, slot, entry: taken.find(e => e.val.medId === m.id && e.val.slot === slot) }));
+    });
+    return out.sort((a, b) => a.slot.localeCompare(b.slot));
+  }
+  function doseList(d) {
+    const doses = dosesFor(d), now = nowHM(), isToday = d === todayStr();
+    const asNeeded = all("med").filter(m => m.active !== false && !(m.times || []).filter(Boolean).length);
+    if (!doses.length && !asNeeded.length) return `<p class="empty">Nog geen medicatie ingesteld.</p><a class="btn small" href="#medicatie">Medicatie toevoegen</a>`;
+    return `<div class="doses">${doses.map(x => `<button class="dose${x.entry ? " taken" : ""}${isToday && x.slot < now ? " late" : ""}" data-dose="${x.med.id}" data-slot="${x.slot}" data-date="${d}">
+        <span class="chk">${x.entry ? "✓" : ""}</span><div><div>${esc(x.med.name)}</div><div class="t2">${esc(x.med.dose || "")}${x.entry ? " · genomen om " + esc(x.entry.time || "") : ""}</div></div><span class="tm">${x.slot}</span></button>`).join("")}</div>
+      ${asNeeded.length ? `<div class="actions">${asNeeded.map(m => `<button class="btn small soft" data-prn="${m.id}" data-date="${d}">+ ${esc(m.name)}</button>`).join("")}</div>` : ""}`;
+  }
+  function renderToday() {
+    const t = todayStr(), c = cfg();
+    const todays = entriesOn(t);
+    const quickKeys = (c.quick || []).filter(k => BUILTIN[k] || (data.items[k] && data.items[k].kind === "type"));
+    customTypes().forEach(ct => { if (!quickKeys.includes(ct.id) && ct.quick !== false) quickKeys.push(ct.id); });
+    const evToday = eventsOn(t), evTomorrow = eventsOn(addDays(t, 1));
+    viewEl.innerHTML = `<div class="grid">
+      <div class="col span-7">
+        ${cycleHero(true)}
+        <div class="card"><div class="card-head"><h2>Registreer vandaag</h2><span class="sub">tik om toe te voegen</span></div>
+          <div class="quick">${quickKeys.map(k => { const ti = typeInfo(k); const done = todays.some(e => e.type === k); return `<button class="qbtn${done ? " done" : ""}" data-open-entry="${k}" data-date="${t}"><span class="em">${ti.emoji}</span>${esc(ti.name)}</button>`; }).join("")}</div>
+          ${todays.length ? `<div class="items" style="margin-top:14px">${todays.map(e => entryItem(e)).join("")}</div>` : ""}
+        </div>
+      </div>
+      <div class="col span-5">
+        <div class="card"><div class="card-head"><h2>Medicatie vandaag</h2><a class="sub link" href="#medicatie">beheren</a></div>${doseList(t)}</div>
+        <div class="card"><div class="card-head"><h2>Agenda</h2><span class="sub">${calOn() && gcal.fetched ? "bijgewerkt " + agoText(gcal.fetched) : ""}</span></div>
+          ${calHint() || `<h3 class="eyebrow" style="margin:0 0 4px">Vandaag</h3>${evToday.length ? `<div>${eventItems(evToday)}</div>` : `<p class="empty">Geen afspraken.</p>`}
+          <h3 class="eyebrow" style="margin:14px 0 4px">Morgen</h3>${evTomorrow.length ? `<div>${eventItems(evTomorrow)}</div>` : `<p class="empty">Geen afspraken.</p>`}`}
+        </div>
+      </div></div>`;
+  }
+
+  /* ---------- Kalender ---------- */
+  function renderCalendar() {
+    const [y, m] = state.month.split("-").map(Number);
+    const first = new Date(y, m - 1, 1), t = todayStr();
+    const startOff = (first.getDay() + 6) % 7;
+    const gridStart = addDays(ymd(first), -startOff);
+    const cy = cycle();
+    const weeks = Math.ceil((startOff + new Date(y, m, 0).getDate()) / 7);
+    let cells = DSHORT.map(d => `<div class="dh">${d}</div>`).join("");
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(gridStart, i), mk = cy.dayMap[d] || {};
+      const cls = ["cday"];
+      if (d.slice(0, 7) !== state.month) cls.push("out");
+      if (d === t) cls.push("today");
+      if (mk.per) cls.push("per"); else if (mk.spot) cls.push("spot"); else if (mk.pred) cls.push("pred");
+      if (mk.fert) cls.push("fert"); if (mk.ovu) cls.push("ovu");
+      const es = entriesOn(d).filter(e => e.type !== "period");
+      const colors = [...new Set(es.map(e => typeInfo(e.type).color))];
+      const evs = eventsOn(d);
+      if (evs.length) colors.push(evs[0].color || "#4A7FB0");
+      const label = fmtDate(d) + (mk.per ? ", menstruatie" : mk.pred ? ", verwachte menstruatie" : "") + (mk.ovu ? ", verwachte eisprong" : mk.fert ? ", vruchtbaar" : "") + (es.length ? ", " + es.length + " registraties" : "") + (evs.length ? ", " + evs.length + " afspraken" : "");
+      cells += `<button class="${cls.join(" ")}" data-day="${d}" aria-label="${esc(label)}"><span class="n">${parseD(d).getDate()}</span>
+        <span class="evs">${es.slice(0, 2).map(e => `<span style="--cal:${typeInfo(e.type).color}">${typeInfo(e.type).emoji} ${esc(typeInfo(e.type).name)}</span>`).join("")}${evs.slice(0, 3 - Math.min(es.length, 2)).map(ev => `<span style="--cal:${esc(ev.color || "")}">${ev.allDay ? "" : esc(ev.time) + " "}${esc(ev.title)}</span>`).join("")}</span>
+        <span class="dots">${colors.slice(0, 4).map(c => `<i style="background:${esc(c)}"></i>`).join("")}</span></button>`;
+    }
+    const needFetch = calOn() && tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to);
+    viewEl.innerHTML = `<div class="page-head"><h1>${MONTHS[m - 1]} ${y}</h1>
+        <div class="stepper"><button class="icon-btn" data-month="-1" aria-label="Vorige maand">‹</button><button class="btn small ghost" data-month="0">Vandaag</button><button class="icon-btn" data-month="1" aria-label="Volgende maand">›</button></div></div>
+      <div class="card"><div class="cal-grid">${cells}</div>
+        <div class="legend"><span><i class="per"></i>menstruatie</span>${cfg().showPred ? `<span><i class="pred"></i>verwacht</span>` : ""}${cfg().showFertile ? `<span><i class="fert"></i>vruchtbaar</span><span><i class="ovu"></i>eisprong</span>` : ""}<span><i style="background:var(--peach)"></i>registraties</span>${calOn() ? `<span><i style="background:var(--blue)"></i>Google Agenda</span>` : ""}</div>
+        ${calOn() && !tokenOk() && gcal.fetched && (ymd(first) < gcal.from || ymd(new Date(y, m, 1)) > gcal.to) ? `<p class="explain" style="margin-top:12px">Afspraken voor deze maand zijn nog niet opgehaald. <button class="btn small" data-cloud-sync>↻ Ophalen</button></p>` : ""}
+      </div>`;
+    if (needFetch) cloudSync(false, state.month);
+  }
+
+  /* ---------- Day sheet ---------- */
+  let sheetMode = null;
+  function openSheet(html, mode) { sheetMode = mode || null; sheetBody.innerHTML = html; sheetEl.hidden = false; document.body.style.overflow = "hidden"; const f = sheetBody.querySelector("[autofocus]"); if (f) f.focus(); }
+  function closeSheet() { sheetEl.hidden = true; sheetMode = null; sheetBody.innerHTML = ""; document.body.style.overflow = ""; render(); }
+  function openDay(d) {
+    const cy = cycle(), mk = cy.dayMap[d] || {}, es = entriesOn(d), evs = eventsOn(d);
+    const pills = [];
+    if (cy.last && d >= cy.last.start) { const cd = diffDays(cy.last.start, d) + 1; if (cd <= cy.cycleLen + 10 && d <= todayStr()) pills.push(`<span class="pill">cyclusdag ${cd}</span>`); }
+    if (mk.per) pills.push(`<span class="pill rose">menstruatie</span>`); else if (mk.pred) pills.push(`<span class="pill rose">verwachte menstruatie</span>`);
+    if (mk.ovu) pills.push(`<span class="pill mauve">verwachte eisprong</span>`); else if (mk.fert) pills.push(`<span class="pill mauve">vruchtbaar</span>`);
+    const types = allTypeKeys();
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${esc(fmtDate(d))}</h2>
+        <div class="nav"><button class="icon-btn" data-day="${addDays(d, -1)}" aria-label="Vorige dag">‹</button><button class="icon-btn" data-day="${addDays(d, 1)}" aria-label="Volgende dag">›</button><button class="icon-btn" data-close aria-label="Sluiten">×</button></div></div>
+      ${pills.length ? `<div class="pills">${pills.join("")}</div>` : ""}
+      <h3>Registraties</h3>${es.length ? `<div class="items">${es.map(e => entryItem(e)).join("")}</div>` : `<p class="empty">Nog niets geregistreerd.</p>`}
+      <h3>Toevoegen</h3><div class="quick">${types.map(k => { const ti = typeInfo(k); return `<button class="qbtn" data-open-entry="${k}" data-date="${d}"><span class="em">${ti.emoji}</span>${esc(ti.name)}</button>`; }).join("")}</div>
+      ${calOn() ? `<h3>Google Agenda</h3>${evs.length ? eventItems(evs) : `<p class="empty">Geen afspraken.</p>`}` : ""}
+      ${dosesFor(d).length ? `<h3>Medicatie</h3>${doseList(d)}` : ""}`, { kind: "day", date: d });
+  }
+  const chipsHtml = (name, opts, sel, type) => `<div class="chips">${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; const on = Array.isArray(sel) ? sel.includes(v) : sel === v; return `<label class="chip"><input type="${type}" name="${name}" value="${esc(v)}"${on ? " checked" : ""}><span>${esc(l)}</span></label>`; }).join("")}</div>`;
+  function openEntry(type, d, id) {
+    if (id && data.items[id]) { type = data.items[id].type; d = data.items[id].date; }
+    const ti = typeInfo(type);
+    const e = id ? data.items[id] : (ti.one ? findOne(d, type) : null);
+    const v = (e && e.val) || {};
+    let body = "";
+    const time = `<label class="field"><span>Tijd</span><input class="input" type="time" name="time" value="${esc(e ? e.time || "" : nowHM())}"></label>`;
+    const date = `<label class="field"><span>Datum</span><input class="input" type="date" name="date" value="${d}" required></label>`;
+    switch (type) {
+      case "period": body = `<div class="field"><span>Hoeveelheid</span>${chipsHtml("flow", FLOW, v.flow || "", "radio")}</div><p class="explain" style="margin:0">Spotting telt niet als start van een menstruatie.</p>`; break;
+      case "symptom": body = `<div class="field"><span>Wat voel je?</span>${chipsHtml("tags", SYMPTOMS, v.tags || [], "checkbox")}</div><label class="field"><span>Ander symptoom</span><input class="input" name="extra" placeholder="bv. duizelig"></label>`; break;
+      case "mood": body = `<div class="field"><span>Hoe voel je je?</span>${chipsHtml("tags", MOODS, v.tags || [], "checkbox")}</div>`; break;
+      case "sex": body = `<div class="form-grid">${date}${time}</div><div class="field"><span>Bescherming</span>${chipsHtml("prot", SEX_PROT, v.prot || "", "radio")}</div><div class="field"><span>Extra</span>${chipsHtml("tags", SEX_EXTRA, v.tags || [], "checkbox")}</div>`; break;
+      case "med": {
+        const meds = all("med").sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        body = `<div class="form-grid">${date}${time}</div><label class="field"><span>Medicijn</span><select class="input" name="medId"><option value="">Ander medicijn…</option>${meds.map(m => `<option value="${m.id}"${v.medId === m.id ? " selected" : ""}>${esc(m.name)}${m.dose ? " · " + esc(m.dose) : ""}</option>`).join("")}</select></label>
+          <div class="form-grid"><label class="field"><span>Naam (bij ander)</span><input class="input" name="name" value="${esc(v.medId ? "" : v.name || "")}" placeholder="bv. Ibuprofen"></label><label class="field"><span>Dosis</span><input class="input" name="dose" value="${esc(v.dose || "")}" placeholder="bv. 400 mg"></label></div>`;
+        break;
+      }
+      case "temp": body = `<div class="form-grid">${time}<label class="field"><span>Temperatuur (°C)</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value ? String(v.value).replace(".", ",") : "")}" placeholder="36,5" autofocus></label></div>`; break;
+      case "journal": break;
+      default: {
+        const c = ti.custom || {};
+        const tm = c.many ? `<div class="form-grid">${date}${time}</div>` : "";
+        if (c.input === "number") body = tm + `<label class="field"><span>${esc(c.unit ? "Waarde (" + c.unit + ")" : "Waarde")}</span><input class="input" name="value" inputmode="decimal" value="${esc(v.value != null ? String(v.value).replace(".", ",") : "")}" autofocus></label>`;
+        else if (c.input === "scale") body = tm + `<div class="field"><span>Score</span>${chipsHtml("value", ["1", "2", "3", "4", "5"], String(v.value || ""), "radio")}</div>`;
+        else if (c.input === "text") body = tm + `<label class="field"><span>${esc(c.name)}</span><input class="input" name="value" value="${esc(v.value || "")}" autofocus></label>`;
+        else body = tm + `<p class="explain" style="margin:0">Bewaren registreert <b>${esc(c.name || "")}</b> op deze dag.</p>`;
+      }
+    }
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${ti.emoji} ${esc(ti.name)}</h2><div class="nav"><button class="icon-btn" data-day="${d}" aria-label="Terug naar de dag">‹</button><button class="icon-btn" data-close aria-label="Sluiten">×</button></div></div>
+      <p class="explain">${esc(fmtDate(d))}</p>
+      <form id="entryForm" class="stack" data-type="${esc(type)}" data-id="${e ? e.id : ""}" data-date="${d}">
+        ${body}
+        <label class="field"><span>${type === "journal" ? "Wat wil je onthouden?" : "Notitie"}</span><textarea class="input" name="note" ${type === "journal" ? "autofocus rows=5" : ""}>${esc(e ? e.note || "" : "")}</textarea></label>
+        <p class="form-error" id="entryErr" hidden></p>
+        <div class="form-actions">${e ? `<button type="button" class="btn danger small" data-del-entry="${e.id}">Verwijderen</button>` : ""}<div class="right"><button type="button" class="btn ghost" data-day="${d}">Annuleren</button><button class="btn primary">Bewaren</button></div></div>
+      </form>`, { kind: "entry", date: d });
+  }
+  function saveEntry(form) {
+    const fd = new FormData(form), type = form.dataset.type, id = form.dataset.id;
+    const err = msg => { const el = $("#entryErr"); el.textContent = msg; el.hidden = false; };
+    let d = fd.get("date") || form.dataset.date;
+    if (!isDate(d)) return err("Kies een geldige datum.");
+    const ti = typeInfo(type);
+    const num = s => { s = String(s || "").trim().replace(",", "."); return s === "" ? null : Number(s); };
+    let val = {};
+    switch (type) {
+      case "period": if (!fd.get("flow")) return err("Kies hoeveel."); val = { flow: fd.get("flow") }; break;
+      case "symptom": case "mood": val = { tags: fd.getAll("tags") }; { const x = String(fd.get("extra") || "").trim(); if (x) val.tags.push(x); } if (!val.tags.length && !String(fd.get("note") || "").trim()) return err("Kies minstens één."); break;
+      case "sex": val = { prot: fd.get("prot") || "", tags: fd.getAll("tags") }; break;
+      case "med": {
+        const m = data.items[fd.get("medId")];
+        val = m ? { medId: m.id, name: m.name, dose: String(fd.get("dose") || "").trim() || m.dose || "" } : { name: String(fd.get("name") || "").trim(), dose: String(fd.get("dose") || "").trim() };
+        const old = id && data.items[id]; if (old && old.val && old.val.slot && old.val.medId === val.medId) val.slot = old.val.slot;
+        if (!val.name) return err("Kies een medicijn of geef een naam.");
+        break;
+      }
+      case "temp": { const n = num(fd.get("value")); if (n == null || !(n > 30 && n < 45)) return err("Geef een temperatuur zoals 36,5."); val = { value: n }; break; }
+      case "journal": if (!String(fd.get("note") || "").trim()) return err("Schrijf iets."); break;
+      default: {
+        const c = ti.custom || {};
+        if (c.input === "number") { const n = num(fd.get("value")); if (n == null || isNaN(n)) return err("Geef een getal."); val = { value: n }; }
+        else if (c.input === "scale") { if (!fd.get("value")) return err("Kies een score."); val = { value: +fd.get("value") }; }
+        else if (c.input === "text") val = { value: String(fd.get("value") || "").trim() };
+        else val = { value: true };
+      }
+    }
+    const old = id ? data.items[id] : (ti.one ? findOne(d, type) : null);
+    const obj = old ? { ...old } : { id: uid(), kind: "entry", type };
+    // One-per-day types: moving to a day that already has one replaces it.
+    if (ti.one) { const there = findOne(d, type); if (there && (!old || there.id !== old.id)) remove(there.id); }
+    obj.date = d; obj.val = val; obj.note = String(fd.get("note") || "").trim();
+    obj.time = fd.get("time") != null ? String(fd.get("time") || "") : (obj.time || (d === todayStr() ? nowHM() : ""));
+    put(obj);
+    toast(ti.name + " bewaard");
+    openDay(d);
+  }
+
+  /* ---------- Cyclus ---------- */
+  function renderCycle() {
+    const cy = cycle(), t = todayStr();
+    const ps = cy.periods.slice().reverse();
+    const lens = cy.periods.filter(p => p.cycle).map(p => p.cycle);
+    const maxC = Math.max(35, ...lens, cy.last ? diffDays(cy.last.start, t) + 1 : 0);
+    // Symptoms during the last 6 cycles, counted.
+    const since = cy.periods.length > 6 ? cy.periods[cy.periods.length - 6].start : "0000";
+    const counts = {};
+    all("entry").filter(e => (e.type === "symptom" || e.type === "mood") && e.date >= since).forEach(e => (e.val.tags || []).forEach(x => { counts[x] = (counts[x] || 0) + 1; }));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const topMax = top.length ? top[0][1] : 1;
+    const sexMonth = all("entry").filter(e => e.type === "sex" && e.date.slice(0, 7) === t.slice(0, 7)).length;
+    const sexCycle = cy.last ? all("entry").filter(e => e.type === "sex" && e.date >= cy.last.start).length : 0;
+    const temps = all("entry").filter(e => e.type === "temp" && cy.last && e.date >= addDays(cy.last.start, -cy.cycleLen)).sort((a, b) => a.date.localeCompare(b.date));
+    viewEl.innerHTML = `<div class="page-head"><h1>Je cyclus</h1><div class="actions" style="margin:0"><button class="btn primary small" data-start-period>Menstruatie gestart</button><button class="btn small" data-past-period>Eerder begonnen…</button></div></div>
+      <div class="grid"><div class="col span-7">
+        ${cycleHero(false)}
+        <div class="card"><div class="card-head"><h2>Verwacht</h2><span class="sub">de volgende maanden</span></div>
+          ${cy.last ? `<div class="items">${cy.preds.slice(0, 4).map((p, i) => { const f = cy.fert[i + 1]; return `<div class="item"><span class="badge" style="background:var(--rose-soft)">🩸</span><div><div class="t1">${esc(fmtDate(p.start))}</div><div class="t2">${f ? "vruchtbaar " + esc(fmtShort(f.from)) + " – " + esc(fmtShort(f.to)) + " · eisprong " + esc(fmtShort(f.ov)) : ""}</div></div><span class="amt">${esc(inDays(diffDays(t, p.start)))}</span></div>`; }).join("")}</div>` : `<p class="empty">Registreer een menstruatie om voorspellingen te zien.</p>`}
+        </div>
+        ${temps.length >= 3 ? `<div class="card"><div class="card-head"><h2>Temperatuur</h2><span class="sub">laatste ${temps.length} metingen</span></div>${tempChart(temps)}</div>` : ""}
+      </div><div class="col span-5">
+        <div class="card"><div class="card-head"><h2>Cijfers</h2></div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div><small>Kortste cyclus</small><b>${lens.length ? Math.min(...lens) : "—"}</b><small>dagen</small></div>
+          <div><small>Langste cyclus</small><b>${lens.length ? Math.max(...lens) : "—"}</b><small>dagen</small></div>
+          <div><small>Seks deze cyclus</small><b>${sexCycle}</b><small>keer</small></div>
+          <div><small>Seks deze maand</small><b>${sexMonth}</b><small>keer</small></div></div></div>
+        <div class="card"><div class="card-head"><h2>Vorige cycli</h2><span class="sub">${cy.periods.length} menstruaties</span></div>
+          ${ps.length ? ps.slice(0, 12).map(p => { const len = p.cycle || diffDays(p.start, t) + 1; return `<div class="cyc-row"><span class="d">${esc(fmtShort(p.start))} ${p.start.slice(0, 4)}</span><div class="cyc-bar"><i class="c" style="width:${(len / maxC * 100).toFixed(1)}%"></i><i class="p" style="width:${(p.len / maxC * 100).toFixed(1)}%"></i></div><b>${p.cycle ? p.cycle + " d" : "nu"}</b></div>`; }).join("") : `<p class="empty">Nog geen menstruaties.</p>`}
+          <div class="legend"><span><i class="per"></i>menstruatie</span><span><i style="background:var(--peach-soft);border:1px solid var(--peach)"></i>cyclus</span></div></div>
+        ${top.length ? `<div class="card"><div class="card-head"><h2>Vaak geregistreerd</h2><span class="sub">symptomen en stemming</span></div><div class="bars">${top.map(([k, n]) => `<div class="bar-row"><span>${esc(k)}</span><span class="track"><i style="width:${(n / topMax * 100).toFixed(0)}%"></i></span><b>${n}</b></div>`).join("")}</div></div>` : ""}
+      </div></div>`;
+  }
+  function tempChart(temps) {
+    const W = 520, H = 160, P = 28;
+    const vals = temps.map(e => +e.val.value), lo = Math.min(...vals) - .1, hi = Math.max(...vals) + .1;
+    const d0 = temps[0].date, span = Math.max(1, diffDays(d0, temps[temps.length - 1].date));
+    const x = d => P + diffDays(d0, d) / span * (W - 2 * P), yv = v => H - P - (v - lo) / (hi - lo) * (H - 2 * P);
+    const pts = temps.map(e => `${x(e.date).toFixed(1)},${yv(+e.val.value).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Temperatuurverloop">
+      <text x="4" y="${yv(hi - .1) + 4}" font-size="11" fill="var(--muted)">${(hi - .1).toFixed(1).replace(".", ",")}</text><text x="4" y="${yv(lo + .1) + 4}" font-size="11" fill="var(--muted)">${(lo + .1).toFixed(1).replace(".", ",")}</text>
+      <polyline points="${pts}" fill="none" stroke="var(--peach)" stroke-width="2" stroke-linejoin="round"/>
+      ${temps.map(e => `<circle cx="${x(e.date).toFixed(1)}" cy="${yv(+e.val.value).toFixed(1)}" r="3.5" fill="var(--rose)"><title>${esc(fmtShort(e.date))}: ${String(e.val.value).replace(".", ",")} °C</title></circle>`).join("")}</svg>`;
+  }
+  function startPeriod(d) {
+    const ex = findOne(d, "period");
+    if (ex && ex.val.flow !== "spot") { openEntry("period", d); return; }
+    put({ ...(ex || { id: uid(), kind: "entry", type: "period", date: d }), val: { flow: "normaal" }, time: ex ? ex.time : nowHM(), note: ex ? ex.note || "" : "" });
+    toast("Menstruatie geregistreerd op " + fmtShort(d) + ". Registreer elke dag dat je bloedt.");
+    render();
+  }
+  function pastPeriodForm() {
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Menstruatie registreren</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+      <p class="explain">Geef de eerste en (als je die al kent) de laatste dag. DayAura registreert elke dag ertussen als menstruatie.</p>
+      <form id="pastForm" class="stack"><div class="form-grid"><label class="field"><span>Eerste dag</span><input class="input" type="date" name="from" required max="${todayStr()}" value="${addDays(todayStr(), -1)}"></label>
+        <label class="field"><span>Laatste dag</span><input class="input" type="date" name="to" max="${todayStr()}"></label></div>
+        <div class="field"><span>Hoeveelheid</span>${chipsHtml("flow", FLOW.slice(1), "normaal", "radio")}</div>
+        <p class="form-error" id="pastErr" hidden></p>
+        <div class="form-actions"><div class="right"><button type="button" class="btn ghost" data-close>Annuleren</button><button class="btn primary">Bewaren</button></div></div></form>`, { kind: "past" });
+  }
+
+  /* ---------- Medicatie ---------- */
+  function renderMeds() {
+    const meds = all("med").sort((a, b) => (b.active !== false) - (a.active !== false) || (a.name || "").localeCompare(b.name || ""));
+    const t = todayStr();
+    // Adherence over the last 30 days for scheduled medication.
+    const adh = m => {
+      let due = 0, got = 0;
+      for (let i = 0; i < 30; i++) { const d = addDays(t, -i); if (d === t) continue; dosesFor(d).filter(x => x.med.id === m.id).forEach(x => { due++; if (x.entry) got++; }); }
+      return due ? Math.round(got / due * 100) + "% ingenomen (30 d)" : "";
+    };
+    const hist = all("entry").filter(e => e.type === "med").sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || ""))).slice(0, 15);
+    viewEl.innerHTML = `<div class="page-head"><h1>Medicatie</h1><button class="btn primary small" data-med-edit="">+ Medicijn</button></div>
+      <div class="grid"><div class="col span-6">
+        <div class="card"><div class="card-head"><h2>Vandaag</h2><span class="sub">tik om af te vinken</span></div>${doseList(t)}</div>
+        <div class="card"><div class="card-head"><h2>Je medicijnen</h2></div>
+          ${meds.length ? `<div class="items">${meds.map(m => `<button class="item" data-med-edit="${m.id}"${m.active === false ? ' style="opacity:.55"' : ""}><span class="badge" style="background:var(--plus-soft)">💊</span>
+            <div><div class="t1">${esc(m.name)}${m.dose ? ` <span class="muted" style="font-weight:400">· ${esc(m.dose)}</span>` : ""}</div><div class="t2">${(m.times || []).filter(Boolean).length ? esc(m.times.filter(Boolean).join(", ")) + (m.every > 1 ? " · om de " + m.every + " dagen" : " · dagelijks") : "als nodig"}${m.active === false ? " · gestopt" : ""}</div></div>
+            <span class="amt">${esc(m.active === false ? "" : adh(m))}</span></button>`).join("")}</div>` : `<p class="empty">Voeg een medicijn toe met <b>+ Medicijn</b>. Geef tijdstippen op om het elke dag af te vinken, of laat ze leeg voor medicatie "als nodig".</p>`}
+        </div></div>
+      <div class="col span-6"><div class="card"><div class="card-head"><h2>Laatst ingenomen</h2></div>${hist.length ? `<div class="items">${hist.map(e => entryItem(e, true)).join("")}</div>` : `<p class="empty">Nog niets geregistreerd.</p>`}</div></div></div>`;
+  }
+  function medForm(id) {
+    const m = id ? data.items[id] : null, v = m || { times: ["08:00"], every: 1, active: true };
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${m ? esc(m.name) : "Nieuw medicijn"}</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+      <form id="medForm" class="stack" data-id="${m ? m.id : ""}">
+        <div class="form-grid"><label class="field"><span>Naam</span><input class="input" name="name" required value="${esc(v.name || "")}" placeholder="bv. Pil, Ijzer, Vitamine D" ${m ? "" : "autofocus"}></label>
+          <label class="field"><span>Dosis</span><input class="input" name="dose" value="${esc(v.dose || "")}" placeholder="bv. 1 tablet"></label></div>
+        <label class="field"><span>Tijdstippen (leeg = als nodig)</span><input class="input" name="times" value="${esc((v.times || []).join(", "))}" placeholder="08:00, 20:00"></label>
+        <div class="form-grid"><label class="field"><span>Om de … dagen</span><input class="input" name="every" type="number" min="1" max="60" value="${esc(v.every || 1)}"></label>
+          <label class="field"><span>Vanaf</span><input class="input" type="date" name="from" value="${esc(v.from || "")}"></label>
+          <label class="field"><span>Tot en met</span><input class="input" type="date" name="to" value="${esc(v.to || "")}"></label></div>
+        <label class="check-row"><input type="checkbox" name="active"${v.active !== false ? " checked" : ""}> Ik neem dit nu</label>
+        <label class="field"><span>Notitie</span><input class="input" name="note" value="${esc(v.note || "")}" placeholder="bv. bij het eten"></label>
+        <p class="form-error" id="medErr" hidden></p>
+        <div class="form-actions">${m ? `<button type="button" class="btn danger small" data-med-del="${m.id}">Verwijderen</button>` : ""}<div class="right"><button type="button" class="btn ghost" data-close>Annuleren</button><button class="btn primary">Bewaren</button></div></div>
+      </form>`, { kind: "med" });
+  }
+  function saveMed(form) {
+    const fd = new FormData(form), id = form.dataset.id;
+    const err = msg => { const el = $("#medErr"); el.textContent = msg; el.hidden = false; };
+    const name = String(fd.get("name") || "").trim(); if (!name) return err("Geef een naam.");
+    const times = [];
+    for (const raw of String(fd.get("times") || "").split(/[,;\s]+/).filter(Boolean)) {
+      const mm = /^(\d{1,2})[:.uh]?(\d{2})?$/.exec(raw); if (!mm || +mm[1] > 23 || +(mm[2] || 0) > 59) return err("Tijdstip \"" + raw + "\" begrijp ik niet. Schrijf bv. 08:00.");
+      times.push(pad(+mm[1]) + ":" + pad(+(mm[2] || 0)));
+    }
+    const every = Math.max(1, Math.min(60, parseInt(fd.get("every"), 10) || 1));
+    let from = fd.get("from") || ""; if (every > 1 && !from) from = todayStr();
+    put({ ...(id ? data.items[id] : { id: uid(), kind: "med" }), name, dose: String(fd.get("dose") || "").trim(), times: [...new Set(times)].sort(), every, from, to: fd.get("to") || "", active: !!fd.get("active"), note: String(fd.get("note") || "").trim() });
+    toast("Bewaard"); closeSheet();
+  }
+  function toggleDose(medId, slot, d) {
+    const ex = entriesOn(d).find(e => e.type === "med" && e.val.medId === medId && e.val.slot === slot);
+    if (ex) { remove(ex.id); toast("Niet meer afgevinkt"); }
+    else { const m = data.items[medId]; put({ id: uid(), kind: "entry", type: "med", date: d, time: d === todayStr() ? nowHM() : slot, val: { medId, slot, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " genomen"); }
+    if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render();
+  }
+
+  /* ---------- Instellingen ---------- */
+  function renderCloudCard() {
+    const el = $("#cloudCard"); if (!el) return;
+    if (!CLIENT_ID) { el.innerHTML = `<div class="card-head"><h2>Google</h2></div><p class="explain">Er is nog geen Google-koppeling ingesteld voor deze app. Zie README.md.</p>`; return; }
+    const cals = gcal.calendars || [], off = new Set(cloud.st.calOff || []);
+    el.innerHTML = `<div class="card-head"><h2>Google</h2>${cloudOn() ? `<span class="sub">${esc(cloud.st.email || "")}</span>` : ""}</div>
+      ${cloudOn() ? `
+        <div class="settings-section"><h3>Google Agenda</h3>
+          <label class="check-row"><input type="checkbox" id="calToggle"${calOn() ? " checked" : ""}> Toon mijn afspraken in DayAura</label>
+          ${calOn() && cals.length ? `<p class="explain" style="margin-top:10px">Welke agenda's?</p><div class="cal-pick">${cals.map(c => `<label><input type="checkbox" data-cal="${esc(c.id)}"${off.has(c.id) ? "" : " checked"}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join("")}</div>` : ""}
+          <p class="explain" style="margin-top:10px">DayAura leest je agenda alleen; het schrijft er nooit iets in. Laatst opgehaald: <b>${agoText(gcal.fetched)}</b>.</p></div>
+        <div class="settings-section"><h3>Op al je toestellen</h3>
+          <label class="check-row"><input type="checkbox" id="driveToggle"${driveOn() ? " checked" : ""}> Bewaar mijn registraties in mijn Google Drive</label>
+          <p class="explain" style="margin-top:10px">In een verborgen app-map waar alleen DayAura bij kan. Open DayAura op je gsm en je computer met hetzelfde account, dan zie je overal hetzelfde.${driveOn() ? ` Laatst gesynchroniseerd: <b>${agoText(cloud.st.lastSync)}</b>${cloud.st.dirty ? " · er zijn nog wijzigingen" : ""}.` : ""}</p></div>
+        <div class="actions"><button type="button" class="btn small primary" data-cloud-sync>↻ Nu synchroniseren</button><button type="button" class="btn small ghost" id="cloudOff">Loskoppelen</button></div>`
+      : `<p class="explain">Meld je aan met Google om je <b>Google Agenda</b> naast je registraties te zien, en om je registraties te bewaren in je eigen <b>Google Drive</b> (verborgen app-map), zodat je gsm en computer hetzelfde tonen. DayAura leest je agenda alleen en ziet je andere Drive-bestanden niet.</p>
+        <div class="actions"><button type="button" class="btn small primary" data-cloud-sync>Aanmelden met Google</button></div>`}
+      ${cloud.err ? `<p class="form-error" style="margin-top:12px">${esc(cloud.err)}</p>` : ""}`;
+    const tg = (sel, key) => { const x = el.querySelector(sel); if (x) x.onchange = () => { cloud.st[key] = x.checked; cloudSave(); if (x.checked) cloudSync(true); else { renderCloudCard(); renderCloud(); } }; };
+    tg("#calToggle", "cal"); tg("#driveToggle", "drive");
+    el.querySelectorAll("[data-cal]").forEach(x => x.onchange = () => {
+      const s = new Set(cloud.st.calOff || []); if (x.checked) s.delete(x.dataset.cal); else s.add(x.dataset.cal);
+      cloud.st.calOff = [...s]; cloudSave(); indexEvents();
+      if (x.checked && tokenOk()) cloudSync(false); else if (x.checked) toast("Tik op Nu synchroniseren om deze agenda op te halen");
+    });
+    const off2 = $("#cloudOff");
+    if (off2) off2.onclick = () => {
+      if (!off2.dataset.armed) { off2.dataset.armed = "1"; off2.textContent = "Tik nogmaals: loskoppelen"; setTimeout(() => { off2.dataset.armed = ""; off2.textContent = "Loskoppelen"; }, 4000); return; }
+      cloudDisconnect(); toast("Losgekoppeld. Je registraties blijven op dit toestel.");
+    };
+  }
+  function renderSettings() {
+    const c = cfg(), ct = customTypes(), pin = lsGet(PIN_KEY, "");
+    const theme = lsGet("dayaura-theme", "");
+    viewEl.innerHTML = `<div class="page-head"><h1>Instellingen</h1></div>
+      <div class="grid"><div class="col span-6">
+        <div class="card" id="cloudCard"></div>
+        <div class="card"><div class="card-head"><h2>Eigen registraties</h2><button class="btn small" data-type-edit="">+ Nieuw</button></div>
+          <p class="explain">Wil je nog iets anders bijhouden, zoals water drinken, sport, migraine-aanvallen, gewicht of hoe goed je sliep? Maak er een eigen registratie voor.</p>
+          ${ct.length ? `<div class="items">${ct.map(x => `<button class="item" data-type-edit="${x.id}"><span class="badge" style="background:${esc(x.color || PALETTE[5])}22">${esc(x.emoji || "✳️")}</span><div><div class="t1">${esc(x.name)}</div><div class="t2">${esc(INPUTS[x.input] || "")}${x.unit ? " · " + esc(x.unit) : ""}${x.many ? " · meerdere per dag" : ""}</div></div><span class="amt">${all("entry").filter(e => e.type === x.id).length}×</span></button>`).join("")}</div>` : ""}
+        </div>
+        <div class="card"><div class="card-head"><h2>Snelknoppen op Vandaag</h2></div>
+          <div class="chips">${Object.keys(BUILTIN).map(k => `<label class="chip"><input type="checkbox" data-quick="${k}"${(c.quick || []).includes(k) ? " checked" : ""}><span>${BUILTIN[k].emoji} ${esc(BUILTIN[k].name)}</span></label>`).join("")}</div></div>
+      </div><div class="col span-6">
+        <div class="card"><div class="card-head"><h2>Cyclus</h2></div>
+          <form id="cycForm" class="stack"><p class="explain" style="margin:0">Deze waarden gebruikt DayAura zolang er nog niet genoeg cycli geregistreerd zijn. Daarna rekent het met je eigen gemiddelde.</p>
+            <div class="form-grid"><label class="field"><span>Cyclus (dagen)</span><input class="input" type="number" name="cycleLen" min="15" max="60" value="${c.cycleLen}"></label>
+              <label class="field"><span>Menstruatie (dagen)</span><input class="input" type="number" name="periodLen" min="1" max="12" value="${c.periodLen}"></label>
+              <label class="field"><span>Luteale fase</span><input class="input" type="number" name="luteal" min="8" max="18" value="${c.luteal}"></label></div>
+            <label class="check-row"><input type="checkbox" name="showPred"${c.showPred ? " checked" : ""}> Toon verwachte menstruaties</label>
+            <label class="check-row"><input type="checkbox" name="showFertile"${c.showFertile ? " checked" : ""}> Toon vruchtbare dagen en eisprong</label>
+            <div class="form-actions"><div class="right"><button class="btn primary small">Bewaren</button></div></div></form></div>
+        <div class="card"><div class="card-head"><h2>Privacy</h2></div>
+          <div class="stack">
+            <p class="explain" style="margin:0">Een pincode houdt nieuwsgierige blikken weg op dit toestel. Ze beveiligt niet tegen iemand met technische toegang tot je toestel.</p>
+            <div class="actions" style="margin:0">${pin ? `<button class="btn small" id="pinOff">Pincode uitzetten</button>` : `<button class="btn small" id="pinOn">Pincode instellen</button>`}</div>
+            <label class="field"><span>Weergave</span><select class="input" id="themeSel"><option value="">Zoals je toestel</option><option value="light"${theme === "light" ? " selected" : ""}>Licht</option><option value="dark"${theme === "dark" ? " selected" : ""}>Donker</option></select></label>
+          </div></div>
+        <div class="card"><div class="card-head"><h2>Back-up</h2></div>
+          <p class="explain">Download al je registraties als bestand, of zet een back-up terug. Terugzetten voegt samen met wat er al staat.</p>
+          <div class="actions" style="margin:0"><button class="btn small" id="exportBtn">Back-up downloaden</button><label class="btn small"><input type="file" id="importFile" accept="application/json,.json" hidden>Back-up terugzetten</label><button class="btn small" id="csvBtn">Registraties als CSV</button></div>
+          <p class="version">DayAura ${APP_VERSION} · <a class="link" href="privacy.html">privacy</a></p></div>
+      </div></div>`;
+    renderCloudCard();
+    viewEl.querySelectorAll("[data-quick]").forEach(x => x.onchange = () => {
+      const q = new Set(cfg().quick || []); if (x.checked) q.add(x.dataset.quick); else q.delete(x.dataset.quick);
+      saveCfg({ quick: Object.keys(BUILTIN).filter(k => q.has(k)) });
+    });
+    $("#cycForm").onsubmit = ev => {
+      ev.preventDefault(); const fd = new FormData(ev.target);
+      const clamp = (v, a, b, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(b, Math.max(a, v)); };
+      saveCfg({ cycleLen: clamp(fd.get("cycleLen"), 15, 60, 28), periodLen: clamp(fd.get("periodLen"), 1, 12, 5), luteal: clamp(fd.get("luteal"), 8, 18, 14), showPred: !!fd.get("showPred"), showFertile: !!fd.get("showFertile") });
+      toast("Bewaard"); render();
+    };
+    $("#themeSel").onchange = e => { lsSet("dayaura-theme", e.target.value); applyTheme(); };
+    const pOn = $("#pinOn"), pOff = $("#pinOff");
+    if (pOn) pOn.onclick = () => pinForm();
+    if (pOff) pOff.onclick = () => { lsSet(PIN_KEY, ""); toast("Pincode uitgezet"); render(); };
+    $("#exportBtn").onclick = () => {
+      download("dayaura-backup-" + todayStr() + ".json", JSON.stringify({ app: "DayAura", version: 1, exported: new Date().toISOString(), items: data.items, tomb: data.tomb }, null, 1), "application/json");
+      lsSet("dayaura-backup", Date.now()); renderBanner();
+    };
+    $("#csvBtn").onclick = () => {
+      const rows = [["datum", "tijd", "soort", "waarde", "notitie"]];
+      all("entry").sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).forEach(e => rows.push([e.date, e.time || "", typeInfo(e.type).name, describe(e), e.note || ""]));
+      download("dayaura-registraties-" + todayStr() + ".csv", "﻿" + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
+    };
+    $("#importFile").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const doc = JSON.parse(await f.text());
+        if (!doc || typeof doc.items !== "object") throw new Error();
+        mergeRemote(doc); reindex(); changed(); toast("Back-up teruggezet"); render();
+      } catch (x) { toast("Dit is geen DayAura-back-up."); }
+    };
+  }
+  function download(name, text, type) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function typeForm(id) {
+    const x = id ? data.items[id] : null, v = x || { emoji: "💧", color: PALETTE[5], input: "check" };
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">${x ? esc(x.name) : "Nieuwe registratie"}</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+      <form id="typeForm" class="stack" data-id="${x ? x.id : ""}">
+        <div class="form-grid" style="grid-template-columns:90px minmax(0,1fr)"><label class="field"><span>Icoon</span><input class="input" name="emoji" value="${esc(v.emoji || "")}" maxlength="4" style="text-align:center;font-size:20px"></label>
+          <label class="field"><span>Naam</span><input class="input" name="name" required value="${esc(v.name || "")}" placeholder="bv. Water, Sport, Gewicht" ${x ? "" : "autofocus"}></label></div>
+        <div class="field"><span>Soort</span>${chipsHtml("input", Object.entries(INPUTS), v.input || "check", "radio")}</div>
+        <label class="field"><span>Eenheid (bij een getal)</span><input class="input" name="unit" value="${esc(v.unit || "")}" placeholder="bv. kg, glazen, km"></label>
+        <div class="field"><span>Kleur</span><div class="swatches">${PALETTE.map(p => `<label><input type="radio" name="color" value="${p}"${v.color === p ? " checked" : ""}><span style="background:${p}"></span></label>`).join("")}</div></div>
+        <label class="check-row"><input type="checkbox" name="many"${v.many ? " checked" : ""}> Meerdere keren per dag (met tijd)</label>
+        <label class="check-row"><input type="checkbox" name="quick"${v.quick !== false ? " checked" : ""}> Snelknop op Vandaag</label>
+        <p class="form-error" id="typeErr" hidden></p>
+        <div class="form-actions">${x ? `<button type="button" class="btn danger small" data-type-del="${x.id}">Verwijderen</button>` : ""}<div class="right"><button type="button" class="btn ghost" data-close>Annuleren</button><button class="btn primary">Bewaren</button></div></div>
+      </form>`, { kind: "type" });
+  }
+  function pinForm() {
+    openSheet(`<div class="sheet-head"><h2 id="sheetTitle">Pincode instellen</h2><button class="icon-btn" data-close aria-label="Sluiten">×</button></div>
+      <form id="pinForm" class="stack"><label class="field"><span>Kies 4 tot 8 cijfers</span><input class="input" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="off" autofocus></label>
+      <p class="explain" style="margin:0">Vergeet je hem, dan kun je de app enkel terugkrijgen door de sitegegevens te wissen (en een back-up of je Drive terug te zetten).</p>
+      <div class="form-actions"><div class="right"><button type="button" class="btn ghost" data-close>Annuleren</button><button class="btn primary">Instellen</button></div></div></form>`, { kind: "pin" });
+  }
+  async function hashPin(p) {
+    if (!(window.crypto && crypto.subtle)) return "plain:" + p;
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dayaura:" + p));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  function showLock() {
+    const el = $("#lock");
+    el.innerHTML = `<form class="box" id="unlockForm"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg><h2 style="font-family:var(--f-display);font-weight:400;margin:0">Day<em style="color:var(--rose)">Aura</em></h2>
+      <input class="input" type="password" name="pin" inputmode="numeric" autocomplete="off" aria-label="Pincode" autofocus><p class="form-error" id="lockErr" hidden>Dat is niet de juiste pincode.</p><button class="btn primary">Openen</button></form>`;
+    el.hidden = false;
+    const inp = el.querySelector("input"); setTimeout(() => inp.focus(), 50);
+    $("#unlockForm").onsubmit = async ev => {
+      ev.preventDefault();
+      if (await hashPin(inp.value) === lsGet(PIN_KEY, "")) { el.hidden = true; el.innerHTML = ""; sessionStorage.setItem("dayaura-unlocked", "1"); }
+      else { $("#lockErr").hidden = false; inp.value = ""; }
+    };
+  }
+  function applyTheme() { const t = lsGet("dayaura-theme", ""); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+
+  /* ---------- Events ---------- */
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("button, a, [data-close]"); if (!el) return;
+    const ds = el.dataset;
+    if ("close" in ds && el.closest("#sheet")) { closeSheet(); return; }
+    if ("cloudSync" in ds) { cloudSync(true); return; }
+    if (ds.day) { openDay(ds.day); return; }
+    if (ds.openEntry) { openEntry(ds.openEntry, ds.date || todayStr()); return; }
+    if (ds.editEntry) { openEntry(null, null, ds.editEntry); return; }
+    if (ds.delEntry) {
+      if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
+      const d = data.items[ds.delEntry] && data.items[ds.delEntry].date; remove(ds.delEntry); toast("Verwijderd"); openDay(d || todayStr()); return;
+    }
+    if (ds.month) {
+      if (ds.month === "0") state.month = todayStr().slice(0, 7);
+      else { const [y, m] = state.month.split("-").map(Number); const n = new Date(y, m - 1 + +ds.month, 1); state.month = ymd(n).slice(0, 7); }
+      render(); return;
+    }
+    if ("startPeriod" in ds) { startPeriod(todayStr()); return; }
+    if ("pastPeriod" in ds) { pastPeriodForm(); return; }
+    if (ds.dose) { toggleDose(ds.dose, ds.slot, ds.date); return; }
+    if (ds.prn) { const m = data.items[ds.prn]; put({ id: uid(), kind: "entry", type: "med", date: ds.date, time: nowHM(), val: { medId: m.id, name: m.name, dose: m.dose || "" }, note: "" }); toast(m.name + " geregistreerd"); if (sheetMode && sheetMode.kind === "day") openDay(sheetMode.date); else render(); return; }
+    if ("medEdit" in ds) { medForm(ds.medEdit); return; }
+    if (ds.medDel) {
+      if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = "Zeker? Tik nogmaals"; return; }
+      remove(ds.medDel); toast("Medicijn verwijderd. Eerdere innames blijven bewaard."); closeSheet(); return;
+    }
+    if ("typeEdit" in ds) { typeForm(ds.typeEdit); return; }
+    if (ds.typeDel) {
+      const n = all("entry").filter(e => e.type === ds.typeDel).length;
+      if (!el.dataset.armed) { el.dataset.armed = "1"; el.textContent = n ? `Ook ${n} registraties wissen? Tik nogmaals` : "Zeker? Tik nogmaals"; return; }
+      all("entry").filter(e => e.type === ds.typeDel).forEach(e => remove(e.id)); remove(ds.typeDel); toast("Verwijderd"); closeSheet(); return;
+    }
+  });
+  document.addEventListener("submit", async ev => {
+    const f = ev.target; ev.preventDefault();
+    if (f.id === "entryForm") saveEntry(f);
+    else if (f.id === "medForm") saveMed(f);
+    else if (f.id === "typeForm") {
+      const fd = new FormData(f), name = String(fd.get("name") || "").trim();
+      if (!name) { const e = $("#typeErr"); e.textContent = "Geef een naam."; e.hidden = false; return; }
+      const id = f.dataset.id;
+      put({ ...(id ? data.items[id] : { id: "t_" + uid(), kind: "type" }), name, emoji: String(fd.get("emoji") || "").trim() || "✳️", input: fd.get("input") || "check", unit: String(fd.get("unit") || "").trim(), color: fd.get("color") || PALETTE[5], many: !!fd.get("many"), quick: !!fd.get("quick") });
+      toast("Bewaard"); closeSheet();
+    } else if (f.id === "pastForm") {
+      const fd = new FormData(f), from = fd.get("from"), to = fd.get("to") || from, flow = fd.get("flow") || "normaal";
+      const err = m => { const e = $("#pastErr"); e.textContent = m; e.hidden = false; };
+      if (!isDate(from)) return err("Kies de eerste dag.");
+      if (to < from) return err("De laatste dag ligt voor de eerste.");
+      if (diffDays(from, to) > 14) return err("Dat is langer dan twee weken. Klopt de laatste dag?");
+      for (let d = from; d <= to; d = addDays(d, 1)) { const ex = findOne(d, "period"); put({ ...(ex || { id: uid(), kind: "entry", type: "period", date: d, note: "", time: "" }), val: { flow } }); }
+      toast("Menstruatie geregistreerd"); closeSheet();
+    } else if (f.id === "pinForm") {
+      const p = String(new FormData(f).get("pin") || "");
+      if (!/^\d{4,8}$/.test(p)) return;
+      lsSet(PIN_KEY, await hashPin(p)); sessionStorage.setItem("dayaura-unlocked", "1"); toast("Pincode ingesteld"); closeSheet();
+    }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheetEl.hidden) closeSheet(); });
+  window.addEventListener("hashchange", route);
+
+  /* ---------- Start ---------- */
+  applyTheme();
+  // The back-up reminder counts from the first time DayAura was opened on this device.
+  if (!lsGet("dayaura-backup", 0)) lsSet("dayaura-backup", Date.now());
+  if (lsGet(PIN_KEY, "") && !sessionStorage.getItem("dayaura-unlocked")) showLock();
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  reindex(); indexEvents();
+  route();
+  if (CLIENT_ID) {
+    if (navigator.onLine && cloudOn()) loadGis().catch(() => {});
+    setTimeout(() => { renderCloud(); cloudSync(false); }, 300);
+    setInterval(() => { if (document.visibilityState === "visible" && tokenOk()) cloudSync(false); }, 5 * 60000);
+    window.addEventListener("online", () => { if (tokenOk()) cloudSync(false); else renderCloud(); });
+  }
+  // Re-draw "Vandaag" now and then (doses that are due, a new day), and catch up when you come back.
+  let lastDay = todayStr();
+  setInterval(() => { if (document.visibilityState === "visible" && sheetEl.hidden && (state.view === "vandaag" || todayStr() !== lastDay)) { lastDay = todayStr(); cycleCache = null; render(); } }, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    data = lsGet(DATA_KEY, data) || data; if (!data.tomb) data.tomb = {}; reindex();
+    if (CLIENT_ID && tokenOk()) cloudSync(false); else renderCloud();
+    if (sheetEl.hidden) render();
+  });
+})();
+</script>
+</body>
+</html>
