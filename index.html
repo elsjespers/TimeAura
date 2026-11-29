@@ -426,7 +426,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.5 (halve dag verplaatsen telt de uren over)";
+  const APP_VERSION = "2.6 (vergeten uit te tikken telt tot middernacht)";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner");
 
@@ -532,7 +532,12 @@ a.link { color: var(--rose); font-weight: 500; }
     if (h.min !== undefined && h.min !== null && h.min !== "" && !isNaN(+h.min)) return +h.min;
     const c = cfg(); return isLegalHol(h) ? c.fullDay : c.extraHolidayMin;
   }
-  const runningReg = () => state.reg.filter(r => !r.end && isDate(r.date)).sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
+  // Only today can still be running. A day in the past without an end time ("forgot to clock out")
+  // counts until midnight, without writing 00:00 into the data: that way a real end time typed on
+  // another device that hasn't synced yet is never overwritten.
+  const runningReg = () => { const t = todayStr(); return state.reg.find(r => !r.end && r.date === t) || null; };
+  const forgottenRegs = () => { const t = todayStr(); return state.reg.filter(r => !r.end && isDate(r.date) && r.date < t).sort((a, b) => a.date < b.date ? 1 : -1); };
+  const isForgot = r => !r.end && isDate(r.date) && r.date < todayStr();
   function regSpan(r, endMin) {
     const s = toMin(r.start); let e = r.end ? toMin(r.end) : endMin;
     if (s == null || e == null) return 0;
@@ -549,9 +554,9 @@ a.link { color: var(--rose); font-weight: 500; }
     let worked = 0, running = null;
     regs.forEach(r => {
       if (!r.end) {
-        running = r;
-        if (date !== t) return;
-        const span = regSpan(r, nowMin());
+        if (date > t) return;
+        if (date === t) running = r;
+        const span = regSpan(r, date === t ? nowMin() : 1440);
         const pause = r.pause || (regs.length === 1 && span > c.pauseAfter ? c.pauseDefault : 0);
         worked += Math.max(0, span - pause);
       } else worked += Math.max(0, regSpan(r) - (r.pause || 0));
@@ -611,9 +616,9 @@ a.link { color: var(--rose); font-weight: 500; }
 
   /* ---------- Banner ---------- */
   function renderBanner() {
-    const run = runningReg(), t = todayStr();
+    const forgot = forgottenRegs(), run = forgot[0];
     let html = "";
-    if (run && run.date < t) html = `<div class="banner warn"><p>Je bent op <b>${esc(fmtDate(run.date))}</b> niet uitgetikt. Die dag telt pas mee als je een einduur invult.</p><button class="btn small primary" data-reg="${esc(run.id)}" data-date="${esc(run.date)}">Einduur invullen</button></div>`;
+    if (run) html = `<div class="banner warn"><p>Je vergat uit te tikken op <b>${esc(fmtDate(run.date))}</b>${forgot.length > 1 ? ` (en nog ${forgot.length - 1} ${forgot.length > 2 ? "andere dagen" : "andere dag"})` : ""}. TimeAura telt die dag tot middernacht. Vul je echte einduur in, dan klopt je saldo weer.</p><button class="btn small primary" data-reg="${esc(run.id)}" data-date="${esc(run.date)}">Einduur invullen</button></div>`;
     else if (state.db && state.db.local && !WEB) html = `<div class="banner"><p><b>Voorbeeldmodus.</b> Je gegevens blijven alleen in deze browser. Installeer TimeAura in Google om ze in je spreadsheet te bewaren.</p></div>`;
     else if (WEB && state.loaded && state.cfg && backupDue()) html = `<div class="banner"><p><b>Tijd voor een back-up.</b> Je uren staan alleen op dit toestel. Bewaar af en toe een kopie (bv. in je mail of op OneDrive), dan ben je ze nooit kwijt.</p><button type="button" class="btn small primary" data-backup>Download back-up</button></div>`;
     bannerEl.innerHTML = html;
@@ -711,8 +716,10 @@ a.link { color: var(--rose); font-weight: 500; }
     const out = [];
     if (i.hol) out.push(`<div class="item"><span class="badge hol">FD</span><div><div class="t1">${esc(i.hol.name)}</div><div class="t2">${i.planned ? "Feestdag, telt als gewerkt" : "Feestdag op een vrije dag: " + hm(holMin(i.hol)) + " vervanguren"}</div></div><span class="amt num">${i.planned ? hm(i.holCredit) : ""}</span></div>`);
     i.regs.forEach(r => {
-      const span = r.end ? regSpan(r) : null;
-      out.push(`<button class="item" data-reg="${esc(r.id)}" data-date="${esc(r.date)}"><span class="badge">${r.end ? "✿" : "…"}</span><div><div class="t1">${esc(r.start)} – ${r.end ? esc(r.end) : "nog bezig"}</div><div class="t2">${r.pause ? "pauze " + r.pause + " min" : "geen pauze"}${r.note ? " · " + esc(r.note) : ""}</div></div><span class="amt num">${span != null ? hm(Math.max(0, span - (r.pause || 0))) : ""}</span></button>`);
+      const forgot = isForgot(r), c = cfg();
+      const span = r.end ? regSpan(r) : forgot ? regSpan(r, 1440) : null;
+      const pause = forgot ? r.pause || (i.regs.length === 1 && span > c.pauseAfter ? c.pauseDefault : 0) : r.pause || 0;
+      out.push(`<button class="item" data-reg="${esc(r.id)}" data-date="${esc(r.date)}"><span class="badge">${r.end ? "✿" : forgot ? "!" : "…"}</span><div><div class="t1">${esc(r.start)} – ${r.end ? esc(r.end) : forgot ? "00:00 <i>(vergeten uit te tikken)</i>" : "nog bezig"}</div><div class="t2">${pause ? "pauze " + pause + " min" : "geen pauze"}${r.note ? " · " + esc(r.note) : ""}${forgot ? " · tik om je einduur in te vullen" : ""}</div></div><span class="amt num">${span != null ? hm(Math.max(0, span - pause)) : ""}</span></button>`);
     });
     i.abs.forEach(a => {
       const ty = typeOf(a.type);
@@ -723,7 +730,6 @@ a.link { color: var(--rose); font-weight: 500; }
 
   async function punch() {
     const c = cfg(), t = todayStr(), run = runningReg();
-    if (run && run.date !== t) { openReg(run.date, run.id); toast("Vul eerst je einduur van " + fmtShort(run.date) + " in"); return; }
     const now = clock(nowMin());
     if (run) {
       const others = (idx.reg.get(t) || []).filter(r => r.id !== run.id);
@@ -749,7 +755,7 @@ a.link { color: var(--rose); font-weight: 500; }
       const chips = [];
       if (overrideOf(d) !== null) chips.push(`<span class="pill plan" title="Volgens je rooster ${hm(baseMin(d))}">werktijd ${hm(i.planned)}</span>`);
       if (i.hol) chips.push(`<span class="pill hol">${esc(i.hol.name)}${i.planned ? " " + hm(i.holCredit) : ""}</span>`);
-      i.regs.forEach(r => chips.push(`<span class="pill work">${esc(r.start)}–${r.end ? esc(r.end) : "…"}${r.pause ? " · " + r.pause + "′" : ""}</span>`));
+      i.regs.forEach(r => chips.push(`<span class="pill work">${esc(r.start)}–${r.end ? esc(r.end) : isForgot(r) ? "00:00?" : "…"}${r.pause ? " · " + r.pause + "′" : ""}</span>`));
       i.abs.forEach(a => chips.push(`<span class="pill abs">${esc(typeOf(a.type).label)} ${hm(a.min)}</span>`));
       if (!chips.length) chips.push(`<span class="muted">${i.target ? (d < t ? "Niets geregistreerd" : "Gepland " + hm(i.target)) : "Vrij"}</span>`);
       const diff = d <= t && (i.target || i.done) ? `<span class="pill ${signCls(i.diff)}">${hm(i.diff, true)}</span>` : "";
@@ -1451,7 +1457,7 @@ a.link { color: var(--rose); font-weight: 500; }
       const el = f.elements, s = toMin(el.start.value), e = toMin(el.end.value), p = Math.max(0, +el.pause.value || 0);
       const pr = $("#regPreview");
       if (s == null) { pr.textContent = "Vul je beginuur in."; return; }
-      if (e == null) { pr.innerHTML = "Zonder einduur blijf je <b>ingetikt</b>. Je kan later uittikken op de startpagina."; return; }
+      if (e == null) { pr.innerHTML = el.date.value < todayStr() ? "Zonder einduur telt TimeAura deze dag tot <b>middernacht</b>. Vul je echte einduur in." : el.date.value > todayStr() ? "Vul je einduur in." : "Zonder einduur blijf je <b>ingetikt</b>. Je kan later uittikken op de startpagina."; return; }
       const span = regSpan({ start: el.start.value, end: el.end.value });
       const w = Math.max(0, span - p), pl = plannedMin(el.date.value) || 0;
       pr.innerHTML = `Aanwezig ${hm(span)} − pauze ${p} min = <b>${hm(w)}</b> gewerkt${e < s ? " (tot na middernacht)" : ""}${pl && !others.length ? ` · rooster ${hm(pl)}, verschil <b>${hm(w - pl, true)}</b>` : ""}`;
@@ -1463,7 +1469,7 @@ a.link { color: var(--rose); font-weight: 500; }
       const showErr = m => { err.textContent = m; err.hidden = false; };
       if (!isDate(el.date.value)) return showErr("Kies een datum.");
       if (toMin(el.start.value) == null) return showErr("Vul je beginuur in.");
-      if (!el.end.value) { const run = runningReg(); if (run && (!r || run.id !== r.id)) return showErr(`Je bent al ingetikt op ${fmtDate(run.date)}. Vul eerst daar een einduur in.`); }
+      if (!el.end.value && el.date.value === todayStr()) { const run = runningReg(); if (run && (!r || run.id !== r.id)) return showErr("Je bent vandaag al ingetikt. Tik eerst uit."); }
       const rec = { date: el.date.value, start: el.start.value, end: el.end.value || "", pause: Math.max(0, Math.round(+el.pause.value || 0)), note: el.note.value.trim().slice(0, 200), created: r ? r.created || new Date().toISOString() : new Date().toISOString() };
       await save("reg", r ? r.id : "r" + uid(), rec);
       toast(r ? "Aangepast" : "Werktijd bewaard");
