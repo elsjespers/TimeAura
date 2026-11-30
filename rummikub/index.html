@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rummi Duo is verhuisd</title>
+<script>
+// Rummi Duo moved to its own address. Remove the old offline copy and go there,
+// keeping an invite link (#join=...) intact.
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (/\/rummikub\/$/.test(r.scope)) r.unregister(); }));
+}
+location.replace("https://elsjespers.github.io/rummiduo/" + location.hash);
+</script>
+<style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.5}</style>
+</head>
+<body>
+<p>Rummi Duo is verhuisd naar <a href="https://elsjespers.github.io/rummiduo/">elsjespers.github.io/rummiduo</a>.</p>
+</body>
+</html>
