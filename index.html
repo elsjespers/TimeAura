@@ -426,7 +426,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.6 (vergeten uit te tikken telt tot middernacht)";
+  const APP_VERSION = "2.7 (komende feestdagen bovenaan)";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner");
 
@@ -824,13 +824,18 @@ a.link { color: var(--rose); font-weight: 500; }
     const prevEnd = [...led.months.values()].filter(m => m.key < Y + "-01").pop();
     const yearRecup = sum(months, m => m.recup);
     const ledgerRows = months.map(m => `<tr><td class="cap">${MONTHS[+m.key.slice(5) - 1]}</td><td>${hm(m.target)}</td><td>${hm(m.worked)}</td><td>${hm(m.credit)}</td><td class="${signCls(m.diff)}">${hm(m.diff, true)}</td><td class="${signCls(m.end)}"><b>${hm(m.end, true)}</b></td></tr>`).join("");
-    const hols = state.hol.filter(h => String(h.date).slice(0, 4) === String(Y)).sort((a, b) => a.date < b.date ? -1 : 1).map(h => {
+    // Coming holidays first (soonest on top), then the ones already past (most recent first).
+    const holRow = h => {
       const p = plannedMin(h.date), v = holMin(h);
       const eff = p === 0 ? `vrije dag: ${hm(v)} vervanguren om later op te nemen`
         : v < p ? `telt voor ${hm(v)}, je rooster heeft ${hm(p)}: ${hm(p - v)} zelf aanvullen`
         : `${hm(p)} die je niet hoeft te werken`;
       return `<div class="hrow ${h.date < t ? "past" : ""}"><span class="d">${DSHORT[dow(h.date)]} ${fmtShort(h.date)}</span><span class="n">${esc(h.name)}<small>${eff}</small></span><span class="pill ${p === 0 ? "warn" : v < p ? "neg" : "hol"}">${hm(v)}</span></div>`;
-    }).join("");
+    };
+    const yHols = state.hol.filter(h => String(h.date).slice(0, 4) === String(Y));
+    const comingH = yHols.filter(h => h.date >= t).sort((a, b) => a.date < b.date ? -1 : 1);
+    const pastH = yHols.filter(h => h.date < t).sort((a, b) => a.date < b.date ? 1 : -1);
+    const hols = comingH.map(holRow).join("") + (pastH.length ? `${comingH.length ? `<p class="explain" style="margin:14px 0 2px;font-size:13px">Al voorbij</p>` : ""}${pastH.map(holRow).join("")}` : "");
     const other = TYPES.filter(ty => !ty.budget).map(ty => {
       const list = state.abs.filter(a => a.type === ty.code && String(a.date).slice(0, 4) === String(Y));
       const days = sum(list, a => Math.min(1, (a.min || 0) / (plannedMin(a.date) || c.fullDay)));
