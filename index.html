@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>/* Netlify's free plan injects a "Powered by Netlify" badge that covers the bottom nav */ #nl-badge-frame { display: none !important; }</style>
 <script>window.TIMEAURA_WEB = true; window.TIMEAURA_GOOGLE_CLIENT_ID = "787469293303-oaiebqh007tu91819tskmh1a8tubqase.apps.googleusercontent.com";</script>
+<script>/* Light or dark, as chosen in Instellingen on this device (before the page draws, so it doesn't flash). */ try { var tt = localStorage.getItem("timeaura-theme"); if (tt === "light" || tt === "dark") document.documentElement.setAttribute("data-theme", tt); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Jost:wght@300..600&display=swap">
@@ -426,7 +427,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.7 (komende feestdagen bovenaan)";
+  const APP_VERSION = "2.8 (kies licht of donker)";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner");
 
@@ -501,6 +502,19 @@ a.link { color: var(--rose); font-weight: 500; }
   // WEB: the stand-alone web app for colleagues (TimeAura/web), which keeps everything on the device.
   const WEB = !!window.TIMEAURA_WEB;
   const BACKUP_KEY = "timeaura-lastbackup";
+  // Colours: "auto" follows the device, "light"/"dark" are fixed. Kept per device, not synced.
+  const THEME_KEY = "timeaura-theme";
+  const themePref = () => { try { const v = localStorage.getItem(THEME_KEY); return v === "light" || v === "dark" ? v : "auto"; } catch (e) { return "auto"; } };
+  function applyTheme() {
+    const p = themePref(), root = document.documentElement;
+    if (p === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", p);
+    const dark = p === "dark" || (p === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", dark ? "#1B1418" : "#FBF5F2");
+  }
+  function setTheme(v) {
+    try { if (v === "auto") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, v); } catch (e) {}
+    applyTheme();
+  }
   const backupDue = () => { try { const t = +localStorage.getItem(BACKUP_KEY) || 0; return (state.reg.length + state.abs.length) > 0 && Date.now() - t > 30 * 864e5; } catch (e) { return false; } };
   const state = { view: "vandaag", reg: [], abs: [], hol: [], cfg: null, loaded: false, weekOf: mondayOf(todayStr()), year: new Date().getFullYear(), sheetUrl: "", db: null, settingsMsg: null };
   let idx = { reg: new Map(), abs: new Map(), hol: new Map() };
@@ -1106,6 +1120,11 @@ a.link { color: var(--rose); font-weight: 500; }
             </div>
             <div class="actions" style="justify-content:flex-end"><button class="btn primary">Bewaren</button></div>
           </form>
+          <section class="card">
+            <div class="card-head"><h2>Kleuren</h2></div>
+            <p class="explain">Kies licht of donker. Bij <b>Automatisch</b> volgt TimeAura de instelling van je toestel. Dit geldt alleen voor dit toestel.</p>
+            <div class="chips" id="themeChips">${[["auto", "Automatisch"], ["light", "Licht"], ["dark", "Donker"]].map(([v, l]) => `<label class="chip"><input type="radio" name="theme" value="${v}" ${v === themePref() ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
+          </section>
           <section class="card" id="cloudCard" hidden></section>
           <section class="card" id="dataCard"></section>
         </div>
@@ -2021,7 +2040,10 @@ a.link { color: var(--rose); font-weight: 500; }
     } else { el.className = "sync-pill"; el.innerHTML = `<span>${what} bewaren…</span>`; }
   }
 
-  viewEl.addEventListener("input", () => { if (state.view === "instellingen") state.settingsDirty = true; });
+  viewEl.addEventListener("change", e => { if (e.target && e.target.name === "theme") setTheme(e.target.value); });
+  applyTheme();
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme); } catch (e) {}
+  viewEl.addEventListener("input", e => { if (state.view === "instellingen" && !(e.target && e.target.name === "theme")) state.settingsDirty = true; });
   function onData(snap) {
     state.reg = snap.reg; state.abs = snap.abs; state.hol = snap.hol; state.cfg = snap.cfg; state.loaded = true;
     reindex();
