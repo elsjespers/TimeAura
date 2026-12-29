@@ -427,7 +427,7 @@ a.link { color: var(--rose); font-weight: 500; }
 <script>
 (() => {
   "use strict";
-  const APP_VERSION = "2.8 (kies licht of donker)";
+  const APP_VERSION = "2.9 (automatische pauze ook als je het einduur zelf invult)";
   const $ = s => document.querySelector(s);
   const viewEl = $("#view"), bannerEl = $("#banner");
 
@@ -1477,6 +1477,16 @@ a.link { color: var(--rose); font-weight: 500; }
         </div>
       </form>`, { kind: "reg", date, id, back });
     const f = $("#regForm");
+    // The pause follows the times you type (like when you clock out), until you choose a pause yourself.
+    // A finished registration whose pause was changed by hand keeps that pause.
+    const autoPause = () => {
+      const el = f.elements, s = toMin(el.start.value), e = toMin(el.end.value);
+      const alone = !(idx.reg.get(el.date.value) || []).some(x => !r || x.id !== r.id);
+      if (!alone) return 0;
+      if (s == null || e == null) return r ? r.pause || 0 : def.pause;
+      return regSpan({ start: el.start.value, end: el.end.value }) > c.pauseAfter ? c.pauseDefault : 0;
+    };
+    let pauseAuto = !r || (r.end ? (r.pause || 0) === autoPause() : !r.pause || r.pause === c.pauseDefault);
     const upd = () => {
       const el = f.elements, s = toMin(el.start.value), e = toMin(el.end.value), p = Math.max(0, +el.pause.value || 0);
       const pr = $("#regPreview");
@@ -1486,8 +1496,13 @@ a.link { color: var(--rose); font-weight: 500; }
       const w = Math.max(0, span - p), pl = plannedMin(el.date.value) || 0;
       pr.innerHTML = `Aanwezig ${hm(span)} − pauze ${p} min = <b>${hm(w)}</b> gewerkt${e < s ? " (tot na middernacht)" : ""}${pl && !others.length ? ` · rooster ${hm(pl)}, verschil <b>${hm(w - pl, true)}</b>` : ""}`;
     };
-    f.addEventListener("input", upd); upd();
-    f.querySelectorAll("[data-pause]").forEach(b => b.onclick = () => { f.elements.pause.value = b.dataset.pause; upd(); });
+    f.addEventListener("input", e => {
+      if (e.target.name === "pause") pauseAuto = false;
+      else if (pauseAuto && e.target.name !== "note") f.elements.pause.value = autoPause();
+      upd();
+    });
+    upd();
+    f.querySelectorAll("[data-pause]").forEach(b => b.onclick = () => { pauseAuto = false; f.elements.pause.value = b.dataset.pause; upd(); });
     f.onsubmit = async e => {
       e.preventDefault(); const el = f.elements, err = $("#regErr");
       const showErr = m => { err.textContent = m; err.hidden = false; };
