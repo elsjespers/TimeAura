@@ -192,6 +192,7 @@ main { padding-block: 24px 120px; }
 .hero::after { content: ""; position: absolute; width: 260px; height: 260px; right: -90px; bottom: -120px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%); pointer-events: none; }
 .hero > * { position: relative; z-index: 1; }
 .hero-value { font-family: var(--f-display); font-size: clamp(40px, 6vw, 56px); font-weight: 300; line-height: 1.05; margin: 6px 0 8px; letter-spacing: -.01em; }
+.hero-value.sleek { font-family: var(--f-body); letter-spacing: -.02em; }
 .hero-value.pos { color: var(--plus); } .hero-value.neg { color: var(--min); }
 .hero-note { color: var(--muted); margin: 0 0 4px; font-size: 14px; }
 .hero a { color: var(--rose); font-weight: 500; text-decoration: none; display: inline-block; margin-top: 10px; }
@@ -708,7 +709,7 @@ a.link { color: var(--rose); font-weight: 500; }
         <div class="col span-5">
           <section class="card hero">
             <span class="eyebrow">Plus/min-saldo</span>
-            <div class="hero-value num ${signCls(led.balance)}">${hm(led.balance, true)}</div>
+            <div class="hero-value sleek num ${signCls(led.balance)}">${hm(led.balance, true)}</div>
             <p class="hero-note">t.e.m. gisteren${state.cfg ? ", sinds " + esc(fmtLong(c.startDate)) : ""}</p>
             <p class="hero-note">Vandaag tot nu: <b>${hm(i.diff, true)}</b>${runToday ? " (loopt nog)" : ""}</p>
             <a href="#tellers">Hoe is dit berekend? →</a>
